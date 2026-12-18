@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 564 302" fill="none">
+  <!-- Decorative street texture underneath the schematic. -->
+  <defs>
+    <pattern id="grid" patternUnits="userSpaceOnUse" width="102" height="85" patternTransform="rotate(-19)">
+      <path stroke="white" stroke-width="2.5" d="M0 0H102V85H0ZM29 0v85m14 0V39m34 0v46M0 27h29m0 12h73M0 65h77M64 0v39m0-17h38"/>
+      <path stroke="#e0e8f0" stroke-width="1" d="M8 1v26m5 1v37m16-48h35m0 32h13m-23-9v24"/>
+    </pattern>
+    <pattern id="district" patternUnits="userSpaceOnUse" width="70" height="60" patternTransform="rotate(25)">
+      <path stroke="white" stroke-width="2" d="M0 0H70V60H0ZM21 0v60m15 0V30m19 0v30M0 20h21m0 10h49M0 46h36M44 0v30M44 15h26"/>
+    </pattern>
+  </defs>
+  <path fill="#ebeff3" d="M0 0h564v302H0z"/>
+  <path fill="url(#grid)" d="M0 0h564v302H0z"/>
+  <path fill="#e8eef2" d="M203 0h212l90 105-124 176-136-65L92 135z"/>
+  <path fill="url(#district)" d="M203 0h212l90 105-124 176-136-65L92 135z"/>
+  <path fill="#cae8d9" d="M0 0h139l-22 13 6 17-37 13-5-18-14 3-1 28-66 9zm231 56 30-31 65 11-26 43-50 3zM540 0h24v88l-50 7-6-32 35-12-13-18zM128 261l64 11-8 30H74zm266-49 42-47 49 14-28 64-38-10-4 14-31-15zm-368 4-10 5-16-28v-53l41 18zM526 272l38-4v34h-45zm-225-31 33 8-11 26-32-12z"/>
+  <path stroke="#b1d8f9" stroke-width="8" d="M175-7c-1 43-38 65-20 94 20 32-52 36-10 73 10 9 42 34 39 65-4 46 102 44 107 85"/>
+  <path fill="#b1d8f9" d="M154 27q-13 34-39 33t-10 24l47-13zm-15 110-28-17-26 22 40 4 24 20zm43 84 13 2 4 19-18 1z"/>
+  <g stroke="#fff" stroke-width="5" stroke-linejoin="round">
+    <path d="M-5 102 100 86l78 12 52 26 132 3 85-26 120-11M26-6l47 96L53 163l66 111 23 35M203-8l-23 60-2 46 23 51 55 20 45 68 14 71M-5 251l114-2 104-52 43-28 77 12 86 64 79 10 70-13M399-8l-24 80-12 54-30 55-33 54M478-6l-34 109-30 55-15 69-45 81M572 138l-54 21-66 82-9 67"/>
+    <path stroke-width="8" d="M-4 179q92 26 206-27L310 99l93-6 66 40 104 39M73-4l67 74 66 83 9 36-55 116M296-8l-5 58 17 50 25 81 2 36-80 89"/>
+  </g>
+  <path stroke="#d3dfe6" stroke-width="1.4" d="M-4 179q92 26 206-27L310 99l93-6 66 40 104 39M73-4l67 74 66 83 9 36-55 116M296-8l-5 58 17 50 25 81 2 36-80 89"/>
+</svg>

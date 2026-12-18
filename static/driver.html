@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CityBus Tracker - Driver Panel</title>
+    <link rel="icon" href="/mark.svg">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/components.css">
+    <link rel="stylesheet" href="/icons.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="/theme.js" defer></script>
+</head>
+<body data-portal="DRIVER">
+<button class="dark-mode-toggle" id="dark-mode-toggle" aria-label="Switch color theme" title="Switch color theme"><svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></svg></button>
+<div class="login-container" id="login-panel">
+    <div class="login-form">
+        <a class="brand" href="/"><img src="/mark.svg" width="39" height="39" alt="">CityBus</a>
+        <div class="login-header">
+            <h1>Driver login</h1>
+            <p>Sign in to share your location and manage your bus.</p>
+        </div>
+        <form id="driver-login-form">
+            <div class="form-group">
+                <label for="username">Driver ID</label>
+                <input type="text" id="username" name="username" autocomplete="username" placeholder="Enter your driver ID" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                Sign in
+            </button>
+        </form>
+        <div id="login-error-message" class="login-error"></div>
+
+        <div class="login-footer">
+            <a href="/" class="back-link">
+                <svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg> Back to rider site
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Driver Panel -->
+<div class="driver-panel-container container" id="driver-panel" style="display: none;">
+    <!-- Driver Header -->
+    <div class="driver-header">
+        <div class="header-left">
+            <h1><i class="fas fa-tachometer-alt"></i> Driver dashboard</h1>
+            <p>Real-time bus tracking and management</p>
+        </div>
+        <div class="header-right">
+            <div class="profile-section">
+                <div class="profile-info">
+                    <div class="profile-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="profile-details">
+                        <span class="driver-name" id="driver-username">Loading...</span>
+                        <span class="driver-status">Connecting…</span>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-secondary btn-small" id="change-password">Change password</button>
+            <button id="logout-btn" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Driver Info Cards -->
+    <div class="driver-info">
+        <div class="info-card">
+            <div class="card-icon">
+                <i class="fas fa-bus"></i>
+            </div>
+            <div class="card-content">
+                <h3>Bus Assignment</h3>
+                <div class="info-value" id="driver-bus-id">Loading...</div>
+            </div>
+        </div>
+        <div class="info-card">
+            <div class="card-icon status-icon">
+                <i class="fas fa-wifi"></i>
+            </div>
+            <div class="card-content">
+                <h3>Connection Status</h3>
+                <div class="status-indicator">
+                    <div class="status-dot"></div>
+                    <span id="sharing-status">GPS sharing off</span>
+                </div>
+            </div>
+        </div>
+        <div class="info-card">
+            <div class="card-icon">
+                <i class="fas fa-route"></i>
+            </div>
+            <div class="card-content">
+                <h3>Current Route</h3>
+                <div class="info-value" id="current-route">Route 1</div>
+            </div>
+        </div>
+        <div class="info-card">
+            <div class="card-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="card-content">
+                <h3>Crowding Reported</h3>
+                <div class="info-value" id="occupancy-current">Not reported</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Control Panel -->
+    <div class="control-panel">
+        <div class="control-card">
+            <div class="control-header">
+                <i class="fas fa-map-marker-alt"></i>
+                <h3>Location Updates</h3>
+            </div>
+            <div class="metric-value" id="location-updates">0</div>
+            <div class="metric-label">Updates this session</div>
+        </div>
+        <div class="control-card">
+            <div class="control-header">
+                <i class="fas fa-signal"></i>
+                <h3>Connection Status</h3>
+            </div>
+            <div class="metric-value" id="connection-status">Connecting...</div>
+            <div class="metric-label">Real-time tracking</div>
+        </div>
+        <div class="control-card">
+            <div class="control-header">
+                <i class="fas fa-clock"></i>
+                <h3>Last Update</h3>
+            </div>
+            <div class="metric-value" id="last-update">--:--</div>
+            <div class="metric-label">Last GPS fix</div>
+        </div>
+        <div class="control-card">
+            <div class="control-header">
+                <i class="fas fa-eye"></i>
+                <h3>Visibility</h3>
+            </div>
+            <div class="toggle-container">
+                <label class="toggle-switch">
+                    <input type="checkbox" id="visibility-toggle" aria-label="Share live GPS" disabled>
+                    <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">Share live GPS</span>
+            </div>
+        </div>
+        <div class="control-card occupancy-card">
+            <div class="control-header">
+                <i class="fas fa-users"></i>
+                <h3>How full is your bus?</h3>
+            </div>
+            <div class="occupancy-buttons" role="group" aria-label="Report crowding level">
+                <button class="occupancy-btn low" data-level="LOW">
+                    <i class="fas fa-chair"></i> Seats free
+                </button>
+                <button class="occupancy-btn medium" data-level="MEDIUM">
+                    <i class="fas fa-users"></i> Filling up
+                </button>
+                <button class="occupancy-btn full" data-level="FULL">
+                    <i class="fas fa-users-line"></i> Full
+                </button>
+            </div>
+            <div class="metric-label">One tap — riders see it instantly</div>
+        </div>
+    </div>
+
+    <!-- Maps Section -->
+    <div class="maps-section">
+        <div class="map-section">
+            <div class="section-header">
+                <h2><i class="fas fa-map"></i> Your location</h2>
+                <div class="map-controls">
+                    <button class="btn btn-small" id="center-map">
+                        <i class="fas fa-crosshairs"></i> Center on Me
+                    </button>
+                    <button class="btn btn-small" id="toggle-other-drivers">
+                        <i class="fas fa-users"></i> Show Other Drivers
+                    </button>
+                </div>
+            </div>
+            <div id="driver-map" class="driver-map"></div>
+        </div>
+    </div>
+
+    <!-- Driver List Section -->
+    <div class="other-drivers-section">
+        <div class="section-header">
+            <h2><i class="fas fa-users"></i> Other active drivers</h2>
+            <div class="refresh-btn">
+                <button class="btn btn-small" id="refresh-drivers">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+        </div>
+        <div class="drivers-list" id="other-drivers-list">
+            <!-- Other drivers will be populated here -->
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<dialog id="password-dialog" aria-labelledby="password-title">
+    <form>
+        <h2 id="password-title">Change password</h2>
+        <p>Use 15–128 characters. You’ll need to sign in again on all devices.</p>
+        <label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+        <label>New password<input name="newPassword" type="password" autocomplete="new-password" minlength="15" maxlength="128" required></label>
+        <label>Confirm password<input name="confirmPassword" type="password" autocomplete="new-password" required></label>
+        <p role="alert"></p>
+        <button type="button" class="btn btn-secondary" data-cancel>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save password</button>
+    </form>
+</dialog>
+<script src="staff.js"></script>
+<script src="driver_script.js"></script>
+
+</body>
+</html>

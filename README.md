@@ -1,131 +1,109 @@
 # CityBus Tracker
 
-Real-time city bus tracking platform for Aurangabad — live GPS tracking over
-WebSockets, measured-speed ETAs, proximity alerts, and a full fleet-management
-CRUD console, built on Spring Boot 3.
+Live bus tracking and journey planning for Aurangabad. The Python application serves the rider site, driver dashboard, administration console, REST API and WebSocket feed on one origin. The included network has four routes, 23 route stops and five buses. Real positions appear when a driver shares GPS.
 
-> Architecture, trade-offs and the scaling story are documented in
-> **[SYSTEM_DESIGN.md](SYSTEM_DESIGN.md)** — read that first if you're
-> evaluating the design.
+| Page | Access | What you can do |
+| --- | --- | --- |
+| `/` | Public | Browse routes and schedules, plan journeys, see live buses, crowding, ETAs and service notices |
+| `/driver` | Driver | Share GPS for your assigned bus, report crowding and see colleagues on duty |
+| `/admin` | Administrator | Manage routes, stops, buses and alerts, and monitor live operations |
+| `/swagger-ui.html` | Development only | Explore the REST API |
+| `/actuator/health` | Public | Check database connectivity |
 
-## What it does
+## Run on Windows
 
-| Surface | URL | Who |
-|---|---|---|
-| **Rider app** | `/` | Public — live map, journey planner, live line diagram, crowding info, ETA panel, service alerts |
-| **Driver dashboard** | `/driver` | Drivers — stream GPS, one-tap crowding report, visibility toggle |
-| **Admin console** | `/admin` | Admins — CRUD for routes, fleet & service alerts, live operations view |
-| **API docs** | `/swagger-ui.html` | OpenAPI 3 with JWT authorize button |
-| **Health / metrics** | `/actuator/health` | Ops (custom `citybus.*` metrics under `/actuator/metrics`) |
+Use Python 3.13 in a terminal at the repository root. For a new checkout, create the environment and install the dependencies.
 
-### Headline features
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+```
 
-- **Door-to-door journey planner** — Dijkstra over a graph compiled from the
-  route network: walking access/egress, rides along real route geometry, and
-  walking transfers between nearby stops of different routes, with expected
-  waits from each route's headway. Rebuilt automatically when an admin edits
-  a route (Spring event → graph invalidation).
-- **Live line diagram** — select a route and see a metro-style stop ladder
-  with the bus bead moving between stops in real time.
-- **Crowding reports** — drivers tap Seats free / Filling up / Full; riders
-  see the badge on bus cards and the ETA panel instantly over WebSocket.
-- **Service alerts** — admins publish network-wide or per-route notices with
-  severity and expiry; riders get dismissible banners within seconds.
-- **Measured-speed ETAs** — a ring buffer of GPS fixes per bus yields a real
-  rolling speed; the ETA panel says whether it used live speed or an estimate.
-- **Route-aware WebSocket fan-out** — riders subscribe to the route they are
-  viewing, cutting per-ping broadcast volume by roughly the number of routes.
+Initialize the database and provision staff. Run each account creation command only once. The terminal prompts for a private passphrase of 15–128 characters. Choose a different one for each person.
 
-Admin edits propagate end-to-end: create or edit a route in the console and
-the rider map, routes table, schedule page and journey planner all reflect it
-— no hardcoded data anywhere in the frontend.
+```powershell
+.\.venv\Scripts\python.exe -m citybus init --seed
+.\.venv\Scripts\python.exe -m citybus create-user admin --role ADMIN --name "Fleet Administrator"
+.\.venv\Scripts\python.exe -m citybus create-user driver1 --role DRIVER --bus bus-1
+```
 
-## Tech stack
+Start the application. Use the same hostname in all browser tabs.
 
-- **Backend**: Java 17, Spring Boot 3.3 (Web, Data JPA, Security, WebSocket,
-  Validation, Actuator, Cache), H2 file database (PostgreSQL-ready), JJWT,
-  Caffeine, springdoc-openapi
-- **Frontend**: vanilla JS + Leaflet maps, design-token CSS system with dark
-  mode, service worker (network-first)
-- **Tests**: 50 JUnit 5 tests — unit, `@DataJpaTest` slices, and
-  `@SpringBootTest` + MockMvc integration through the real security filter chain
-- **Concurrency**: virtual threads (Java 21) for request handling; a
-  zero-dependency load test (`tools/loadtest/LoadTest.java`) simulates
-  hundreds of WebSocket riders + REST traffic and reports latency percentiles
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn citybus.main:app --host 127.0.0.1 --port 8081 --workers 1 --ws websockets-sansio --ws-max-size 4096 --no-access-log
+```
 
-## Architecture in one paragraph
+Open [the rider site](http://127.0.0.1:8081/), [the driver dashboard](http://127.0.0.1:8081/driver) or [the admin console](http://127.0.0.1:8081/admin). To see a live bus, sign in as its driver, turn on **Share live GPS** and grant location permission. Keep the driver page open. Turning sharing off clears the public position and trace. A page reload leaves sharing off.
 
-Slow-changing data (routes, stops, buses, users) lives in a relational store
-behind a layered REST API (`controller → service → repository`) with DTO
-validation, a uniform error contract, optimistic locking and Caffeine
-caching. Fast-changing data (GPS pings, sessions, rolling speeds) lives in an
-in-memory registry that never touches the database — the WebSocket layer is a
-thin, JWT-authenticated transport over it. Security is stateless JWT with
-role-based rules enforced centrally, plus login rate limiting.
+On Linux or macOS, use `python3.13 -m venv .venv`, then `source .venv/bin/activate` and replace `.\.venv\Scripts\python.exe` with `python`. The commands below assume that the environment is active.
 
-## Run it
+## Staff access
 
-Prerequisites: JDK 17+ and Maven.
+The seed command adds network data only. A server operator provisions accounts with the CLI. There is no public staff registration or default password. Both staff dashboards support changing passwords and signing out.
 
 ```bash
-mvn spring-boot:run
-# → http://localhost:8081
+python -m citybus create-user driver2 --role DRIVER --bus bus-2 --name "Second Driver"
+python -m citybus assign driver2 bus-3
+python -m citybus revoke driver2
+python -m citybus reset-password driver2
+python -m citybus disable driver2
+python -m citybus unassign driver2
+python -m citybus enable driver2
 ```
 
-Run the tests:
+Account changes revoke existing sessions. A driver needs an active assigned bus on an active route to log in and publish. Before deleting a bus, unassign or transfer every associated driver. Before deleting a route, move its buses and resolve linked alerts.
+
+## Deployment
+
+See [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) for the access rules, WebSocket protocol and capacity limits.
+
+1. Provision a dedicated PostgreSQL database, backups and a separate least-privilege runtime user. Run migrations with a schema owner. Grant the runtime user access to the application tables and sequences.
+2. Configure the environment in the hosting platform. Keep database credentials in its secret store.
+3. Run `python -m citybus init` once per release. Add `--seed` only if the sample network is wanted. Seed skips a database that already contains routes. Create the first administrator in a private interactive terminal.
+4. Start **one** Uvicorn worker behind a TLS reverse proxy. Bind the app to a private interface. Preserve the public Host header, replace client-supplied forwarding headers with verified values, send `X-Forwarded-Proto: https` and `X-Forwarded-For`, and support WebSocket upgrades at `/websocket`. Set the proxy idle timeout above 60 seconds. Redirect HTTP to HTTPS at the proxy.
+5. Set a 256 KiB API body limit, connection limits and request rate limits at the proxy. Exclude credentials, cookies and journey coordinates from logs. Probe `/actuator/health` with the configured Host. Monitor availability, resource use and PostgreSQL backups.
+6. Test sign-in, publishing, visibility, logout and recovery in staging. Use real devices to check geolocation, background behavior, coverage and external map providers before carrying passengers.
+
+| Setting | Value |
+| --- | --- |
+| `CITYBUS_ENV` | `production` for deployment. Development accepts localhost and 127.0.0.1 only. |
+| `CITYBUS_ORIGIN` | Required in production, e.g. `https://bus.example.org`. No path or wildcard. Leave unset locally. |
+| `DATABASE_URL` | Required in production, e.g. `postgresql+psycopg://USER:PASSWORD@HOST/citybus?sslmode=verify-full` with an appropriate trust store. Development defaults to `sqlite:///data/citybus.sqlite3`. |
+| `FORWARDED_ALLOW_IPS` | The IP address of your trusted proxy as seen by Uvicorn. Avoid `*`. Uvicorn defaults to loopback. |
+| `CITYBUS_SESSION_MINUTES` | Optional absolute lifetime, 5–1440 minutes. Default 480. |
+
+### Container
+
+The image runs as an unprivileged user with production settings. The examples assume an existing PostgreSQL service and a private, untracked `.env` file containing the settings above. Docker passes this file to the process. Direct Python commands read the process environment.
 
 ```bash
-mvn test
+docker build -t citybus .
+docker run --rm --env-file .env citybus python -m citybus init --seed
+docker run --rm -it --env-file .env citybus python -m citybus create-user admin --role ADMIN
+docker run --rm --env-file .env -p 127.0.0.1:8081:8081 citybus
 ```
 
-### Demo accounts (seeded on first boot)
+### Upgrading from Spring Boot
 
-| Role | Username | Password |
-|---|---|---|
-| Admin | `admin` | `admin123` |
-| Drivers | `driver1` … `driver5` | `password123` |
+The Python service uses a new schema. Back up the old H2 files and export any custom routes, stops, fleet and alerts before cutover. `init --seed` restores the repository's network only. For a custom network, initialize without seeding, recreate routes first, then map the returned route IDs when importing buses and alerts through the admin APIs. Recreate staff with new passwords and assignments. The old JWTs, H2 console and demo logins are retired. Take a backup before each schema change. Keep the earlier service and data isolated for rollback.
 
-### Production configuration
+## Verification
 
-| Variable | Purpose |
-|---|---|
-| `JWT_SECRET` | HMAC signing key (≥ 32 bytes; startup fails on weak keys) |
-| `app.cors.allowed-origins` | Lock CORS down from the `*` dev default |
-| `spring.datasource.url` | Point at PostgreSQL instead of H2 |
-
-## API at a glance
-
-```
-POST   /api/v1/auth/login              credentials → JWT (rate-limited)
-GET    /api/v1/auth/me                 current account
-GET    /api/v1/routes                  route network (public, cached)
-POST/PUT/DELETE /api/v1/routes...      route CRUD              [ADMIN]
-GET    /api/v1/buses?page=&size=       fleet, paginated, live state merged
-GET    /api/v1/buses/live              buses broadcasting now
-GET    /api/v1/buses/code/{c}/history  recent GPS trace
-POST/PUT/DELETE /api/v1/buses...       fleet CRUD              [ADMIN]
-GET    /api/v1/journeys?fromLat=..     fastest door-to-door plan (Dijkstra)
-GET    /api/v1/alerts                  live service alerts (public, 30s cache)
-GET    /api/v1/alerts/all              every alert              [ADMIN]
-POST/PUT/DELETE /api/v1/alerts...      alert CRUD               [ADMIN]
+```bash
+python -m pytest -q
+alembic check
+ruff check citybus migrations tests tools
+ruff format --check citybus migrations tests tools
+python -m tools.loadtest --riders 30 --workers 4 --seconds 10
 ```
 
-Errors always come back in one shape (`status`, `error`, `message`, `path`,
-optional `fieldErrors[]`).
+The suite uses temporary SQLite databases by default. Set `TEST_DATABASE_URL` to a dedicated `postgresql+psycopg://` test database with schema creation rights to exercise PostgreSQL. Each test creates and drops its own randomly named schema.
 
-## Project layout
+For the browser smoke test, install Chrome and run the following commands. The test uses a temporary database, a fresh browser context and simulated GPS. It blocks third-party resources to test the fallback UI independently of map providers.
 
+```bash
+python -m pip install playwright==1.60.0
+python -m tools.browser_smoke
 ```
-src/main/java/com/citybus/
-├── config/        Security, WebSocket, OpenAPI, data seeding
-├── controller/    REST endpoints (/api/v1)
-├── domain/        JPA entities (Route, Stop, Bus, UserAccount)
-├── dto/           Request/response records + validation
-├── exception/     Typed exceptions + global handler (ApiError contract)
-├── repository/    Spring Data repositories
-├── security/      JwtService, auth filter, login rate limiter
-├── service/       Business logic + LiveTrackingService (in-memory hot path)
-└── websocket/     Thin WS transport over LiveTrackingService
-src/main/resources/static/   rider, driver and admin single-page frontends
-src/test/java/               unit + slice + integration tests
-```
+
+The local load test starts its own temporary server and exercises five driver sockets, rider subscriptions and concurrent route and journey queries. CI runs Python checks, both database suites, a Chrome smoke test and an image build.

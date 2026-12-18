@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CityBus Tracker - Aurangabad</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <link rel="icon" href="/mark.svg">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/components.css">
+    <link rel="stylesheet" href="/icons.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/home.css">
+    <script src="/theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+    <div class="wrap navbar">
+        <a class="brand" href="/" data-page="home"><img src="/mark.svg" width="39" height="39" alt="">CityBus</a>
+        <nav id="menu" aria-label="Main navigation">
+            <a href="#home" class="nav-link active" data-page="home" aria-current="page">Home</a>
+            <a href="#tracking" class="nav-link" data-page="tracking">Live tracking</a>
+            <a href="#planner" class="nav-link" data-page="planner">Trip planner</a>
+            <a href="#routes" class="nav-link" data-page="routes">Routes</a>
+            <a href="#schedule" class="nav-link" data-page="schedule">Timetable</a>
+        </nav>
+        <div class="nav-actions">
+            <button class="dark-mode-toggle" id="dark-mode-toggle" aria-label="Switch color theme" title="Switch color theme"><svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></svg></button>
+            <details class="staff-links">
+                <summary><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4.5 21a7.5 7.5 0 0 1 15 0"/></svg> Staff login <svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+                <div class="dropdown">
+                    <a href="/driver" id="driver-login-link">Driver login</a>
+                    <a href="/admin" id="admin-link">Admin login</a>
+                </div>
+            </details>
+            <button id="menu-toggle" aria-label="Navigation menu" aria-controls="menu" aria-expanded="false"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+        </div>
+    </div>
+</header>
+<main>
+    <div id="alerts-banner" class="wrap alerts-banner" aria-live="polite"></div>
+    <section id="home" class="page active" aria-label="Home">
+        <div class="journey-hero">
+            <div class="wrap hero-layout">
+                <div class="hero-copy">
+                    <p class="city"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg> Aurangabad, Maharashtra</p>
+                    <h1>Plan your journey</h1>
+                    <form id="trip-search">
+                        <div class="stop-pair">
+                            <label class="stop-field">
+                                <span class="origin-dot" aria-hidden="true"></span>
+                                <input id="origin" list="origin-stops" autocomplete="off" placeholder="From which stop?" aria-label="Starting stop" required>
+                            </label>
+                            <label class="stop-field">
+                                <svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+                                <input id="destination" list="destination-stops" autocomplete="off" placeholder="Where are you going?" aria-label="Destination stop" required>
+                            </label>
+                            <button type="button" id="swap" aria-label="Swap stops" title="Swap stops"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4m-4 4 4-4 4 4m4-4v16m-4-4 4 4 4-4"/></svg></button>
+                        </div>
+                        <datalist id="origin-stops"></datalist>
+                        <datalist id="destination-stops"></datalist>
+                        <div class="trip-actions">
+                            <button class="btn" type="submit">Find routes <svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+                            <button class="btn btn-outline" type="button" data-page="tracking"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM2 12h3m14 0h3M12 2v3m0 14v3M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg> Track a bus</button>
+                        </div>
+                    </form>
+                </div>
+                <img class="cityscape" src="/cityscape.svg" fetchpriority="high" alt="A blue CityBus passing Bibi Ka Maqbara" width="900" height="490">
+            </div>
+        </div>
+        <div class="wrap rider-board">
+            <div id="fav-strip" class="fav-strip" style="display:none" aria-label="Your saved routes"></div>
+            <div id="nearest-route" class="nearest-route" style="display:none" aria-live="polite"></div>
+            <div class="board-layout">
+                <section>
+                    <div class="board-title">
+                        <h2>Next departures</h2>
+                        <a data-page="schedule" href="#schedule">View timetable <svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+                    </div>
+                    <div class="departures" aria-label="Scheduled departures in local time" id="departures">Loading departures…</div>
+                    <button id="find-nearest" class="text-link"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM2 12h3m14 0h3M12 2v3m0 14v3M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg> Find my nearest stop</button>
+                </section>
+                <section>
+                    <div class="board-title">
+                        <h2>Route diagram</h2>
+                        <button id="expand-map" class="text-link">Open map <svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6m0 6 7-7"/></svg></button>
+                    </div>
+                    <div id="network-preview" class="network-preview"></div>
+                </section>
+            </div>
+        </div>
+        <dialog id="network-dialog" aria-labelledby="network-title">
+            <div class="board-title">
+                <h2 id="network-title">Network map</h2>
+                <button type="button" id="close-map" aria-label="Close map"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+            </div>
+            <div id="home-map"></div>
+        </dialog>
+    </section>
+
+    <!-- Tracking Page -->
+    <section id="tracking" class="page">
+        <h2>Live tracking</h2>
+        <p>Select a bus to track its location in real-time</p>
+
+        <div class="search-container">
+            <input type="text" id="route-search" aria-label="Search for a bus or route" placeholder="Search by bus number or route...">
+            <button class="btn" id="search-btn">
+                <i class="fas fa-search"></i>
+                Search
+            </button>
+        </div>
+
+        <div class="map-eta-wrapper">
+    <div class="map-container" style="margin-bottom:0;">
+        <div id="tracking-map" style="height:450px;"></div>
+    </div>
+ 
+    <!-- ETA Panel — floats over the map -->
+    <div id="eta-panel" class="eta-panel" role="status" aria-live="polite">
+ 
+        <!-- Top row: bus badge + route name + close -->
+        <div class="eta-top-row">
+            <span class="eta-bus-badge">
+                <!-- bus icon -->
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+                    <rect x="1" y="2.5" width="11" height="7" rx="1.5" fill="currentColor"/>
+                    <rect x="2.5" y="9.5" width="2" height="1.5" rx="0.5" fill="currentColor"/>
+                    <rect x="8.5" y="9.5" width="2" height="1.5" rx="0.5" fill="currentColor"/>
+                    <rect x="3"   y="4"   width="3" height="2"   rx="0.5" fill="white" opacity="0.7"/>
+                    <rect x="7"   y="4"   width="3" height="2"   rx="0.5" fill="white" opacity="0.7"/>
+                </svg>
+                <span id="eta-bus-label">BUS-1</span>
+            </span>
+            <span id="eta-route-name" class="eta-route-txt">Loading…</span>
+            <button class="eta-close" id="close-eta" aria-label="Close ETA panel">
+                <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                    <line x1="1.5" y1="1.5" x2="9.5" y2="9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    <line x1="9.5" y1="1.5" x2="1.5" y2="9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
+ 
+        <!-- Three-column stat strip -->
+        <div class="eta-stats-row">
+            <div class="eta-stat-cell">
+                <div class="eta-stat-num" id="eta-dist-value">--</div>
+                <div class="eta-stat-lbl">away</div>
+            </div>
+            <div class="eta-stat-sep"></div>
+            <div class="eta-stat-cell">
+                <div class="eta-stat-num eta-stat-big" id="eta-mins-value">--</div>
+                <div class="eta-stat-lbl">min ETA</div>
+            </div>
+            <div class="eta-stat-sep"></div>
+            <div class="eta-stat-cell">
+                <div class="eta-stat-num" id="eta-speed-value">--</div>
+                <div class="eta-stat-lbl">km/h</div>
+            </div>
+        </div>
+ 
+        <!-- Occupancy row -->
+        <div class="eta-occupancy-row" id="eta-occupancy-row" style="display:none;">
+            <span class="occupancy-badge" id="eta-occupancy-badge"></span>
+        </div>
+
+        <!-- Rider actions: arrival alert + share trip -->
+        <div class="eta-actions-row">
+            <button class="eta-mini-btn" id="eta-notify-btn" title="Get a notification shortly before the bus arrives">
+                <i class="far fa-bell"></i> <span id="eta-notify-label">Alert me</span>
+            </button>
+            <button class="eta-mini-btn" id="eta-share-btn" title="Share this bus and ETA with someone">
+                <i class="fas fa-share-nodes"></i> Share trip
+            </button>
+        </div>
+
+        <!-- Footer row: clock + status -->
+        <div class="eta-footer-row">
+            <span id="eta-clock"      class="eta-clock-txt"></span>
+            <span id="eta-status-msg" class="eta-status-txt"></span>
+        </div>
+
+    </div>
+
+    <!-- Live line diagram for the selected route -->
+    <aside id="route-ladder" class="route-ladder" style="display:none;" aria-label="Route line diagram">
+        <div class="ladder-header">
+            <span class="route-chip" id="ladder-chip">–</span>
+            <div class="ladder-title">
+                <strong id="ladder-route-name">Route</strong>
+                <small id="ladder-status">Waiting for a live bus…</small>
+            </div>
+            <button class="eta-close" id="ladder-close" aria-label="Close line diagram">
+                <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                    <line x1="1.5" y1="1.5" x2="9.5" y2="9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    <line x1="9.5" y1="1.5" x2="1.5" y2="9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
+        <div class="ladder-body" id="ladder-body">
+            <!-- Stop beads rendered by script.js -->
+        </div>
+    </aside>
+</div>
+
+        <h3>Available Buses</h3>
+        <div class="bus-list" id="bus-list">
+            <!-- Bus cards will be populated by JavaScript -->
+        </div>
+    </section>
+
+    <!-- Journey Planner Page -->
+    <section id="planner" class="page">
+        <div class="planner-hero">
+            <h2>Trip planner</h2>
+            <p>Choose two stops to see your bus, transfers and walking directions.</p>
+        </div>
+
+        <div class="planner-layout">
+            <div class="planner-form-card">
+                <div class="planner-form">
+                    <div class="planner-rail" aria-hidden="true">
+                        <span class="rail-dot rail-from"></span>
+                        <span class="rail-line"></span>
+                        <span class="rail-dot rail-to"></span>
+                    </div>
+                    <div class="planner-fields">
+                        <div class="planner-field">
+                            <label for="planner-from">From</label>
+                            <select id="planner-from">
+                                <option value="my-location">My current location</option>
+                            </select>
+                        </div>
+                        <div class="planner-field">
+                            <label for="planner-to">To</label>
+                            <select id="planner-to">
+                                <option value="">Choose a destination stop…</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn-icon planner-swap" id="planner-swap" title="Swap origin and destination" aria-label="Swap origin and destination">
+                        <i class="fas fa-arrow-right-arrow-left"></i>
+                    </button>
+                </div>
+                <button class="btn planner-go" id="planner-go">
+                    <i class="fas fa-diagram-project"></i>
+                    Find the fastest journey
+                </button>
+                <div class="planner-hint">Tip: you can also pick any two points by clicking the map — first click sets the origin, second the destination.</div>
+            </div>
+
+            <div id="journey-result" class="journey-result" style="display:none;">
+                <div class="journey-summary" id="journey-summary">
+                    <!-- Total time / distance / transfers -->
+                </div>
+                <div class="journey-legs" id="journey-legs">
+                    <!-- Leg timeline -->
+                </div>
+            </div>
+        </div>
+
+        <div class="map-container planner-map-wrap">
+            <div id="planner-map" style="height:420px;"></div>
+        </div>
+    </section>
+
+    <!-- Routes Page -->
+    <section id="routes" class="page">
+        <h2>Bus routes</h2>
+        <p>Explore all available bus routes in Aurangabad</p>
+
+        <div class="route-filter">
+            <label for="route-filter">Route</label>
+            <select id="route-filter" aria-label="Filter routes by selection">
+                <option value="all">All Routes</option>
+            </select>
+        </div>
+
+        <div class="route-table-container">
+            <table class="route-table">
+                <thead>
+                <tr>
+                    <th>Route #</th>
+                    <th>Name</th>
+                    <th>Stops</th>
+                    <th>Frequency</th>
+                    <th>First Bus</th>
+                    <th>Last Bus</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody id="routes-table-body">
+                <!-- Populated from /api/v1/routes -->
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Enhanced Schedule Page -->
+    <section id="schedule" class="page">
+        <div class="schedule-hero">
+            <h2>Timetable</h2>
+            <p>Departures from the first stop on each route, in local time (IST).</p>
+        </div>
+
+        <div class="schedule-filters" id="schedule-filters">
+            <!-- Populated from /api/v1/routes -->
+        </div>
+
+        <div class="schedule-container" id="schedule-container">
+            <!-- Populated from /api/v1/routes -->
+        </div>
+    </section>
+
+    <!-- Chatbot Widget -->
+    <div id="chatbot-widget" class="chatbot-widget">
+        <!-- Chatbot Container -->
+        <div id="chatbot-container" class="chatbot-container">
+            <!-- Chatbot Header -->
+            <div class="chatbot-header">
+                <div class="chatbot-avatar">
+                    <i class="fas fa-bus"></i>
+                </div>
+                <div class="chatbot-info">
+                    <h3>CityBus Assistant</h3>
+                    <span class="status">Routes, timetables and tracking</span>
+                </div>
+                <button id="chatbot-close" class="chatbot-close" aria-label="Close Chatbot">
+                    <svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg>
+                </button>
+            </div>
+
+            <!-- Chat Messages Area -->
+            <div id="chatbot-messages" class="chatbot-messages">
+                <!-- Welcome message will be added here -->
+            </div>
+
+            <!-- Quick Action Buttons -->
+            <div id="quick-actions" class="quick-actions">
+                <button class="quick-btn" data-action="track-bus">
+                    <i class="fas fa-map-marker-alt"></i> Track Bus
+                </button>
+                <button class="quick-btn" data-action="find-route">
+                    <i class="fas fa-route"></i> Find Route
+                </button>
+                <button class="quick-btn" data-action="schedule">
+                    <i class="fas fa-clock"></i> Check Schedule
+                </button>
+            </div>
+
+            <!-- Chat Input Area -->
+            <div class="chatbot-input-container">
+                <div class="input-wrapper">
+                    <input type="text" id="chatbot-input" placeholder="Ask about bus routes, schedules, or tracking..."
+                           aria-label="Type your message">
+                    <button id="chatbot-send" class="send-btn" aria-label="Send message">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                <div class="suggestions">
+                    <span class="suggestion-text">Try: "Where is bus 1?" or "Route to railway station"</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section id="contact" class="page">
+        <h2>Rider help</h2>
+        <p>Find a route, check a departure or follow a bus.</p>
+        <div class="help-topics">
+            <details open>
+                <summary>How do I plan a journey?</summary>
+                <p>Enter a starting stop and destination on the <a href="#home" data-page="home">home page</a>. Choose Find routes to see your stops, transfers and estimated journey time.</p>
+            </details>
+            <details>
+                <summary>Is a scheduled departure a live arrival?</summary>
+                <p>The timetable shows departures from the first stop in local time. A bus appears as live when its driver is sharing GPS updates. Check <a href="#tracking" data-page="tracking">live tracking</a> for its latest position.</p>
+            </details>
+            <details>
+                <summary>How can I save a route?</summary>
+                <p>In Live tracking, select the star on a bus. Its route will appear on the home page in this browser.</p>
+            </details>
+            <details>
+                <summary>Why is the map unavailable?</summary>
+                <p>Check your internet connection and reload the page. You can still use the bus list and plan journeys between named stops while the map is unavailable.</p>
+            </details>
+        </div>
+        <p>Found a problem with the app? <a href="https://github.com/omkarrr2533/Complete-Bus-Tracking-System-Web-Application-/issues" target="_blank" rel="noopener">Report an issue on GitHub</a>.</p>
+    </section>
+</main>
+
+<!-- Emergency & helpline modal -->
+<div class="modal-overlay" id="helpline-modal" role="dialog" aria-modal="true" aria-labelledby="helpline-title">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="helpline-title"><i class="fas fa-phone-volume"></i> Emergency &amp; Helplines</h3>
+            <button class="modal-close" id="helpline-close" aria-label="Close helplines"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+        </div>
+        <div class="modal-body">
+            <p class="helpline-note">Tap a number to call. In immediate danger, always call <strong>112</strong> first.</p>
+            <div class="helpline-list">
+                <a class="helpline-item danger" href="tel:112">
+                    <i class="fas fa-triangle-exclamation"></i>
+                    <span><strong>112</strong><small>National emergency (all services)</small></span>
+                </a>
+                <a class="helpline-item" href="tel:100">
+                    <i class="fas fa-shield-halved"></i>
+                    <span><strong>100</strong><small>Police</small></span>
+                </a>
+                <a class="helpline-item" href="tel:108">
+                    <i class="fas fa-truck-medical"></i>
+                    <span><strong>108</strong><small>Ambulance</small></span>
+                </a>
+                <a class="helpline-item" href="tel:1091">
+                    <i class="fas fa-person-dress"></i>
+                    <span><strong>1091</strong><small>Women's helpline</small></span>
+                </a>
+                <a class="helpline-item" href="tel:1098">
+                    <i class="fas fa-child"></i>
+                    <span><strong>1098</strong><small>Child helpline</small></span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="site-footer">
+    <div class="wrap footer-links">
+        <a class="brand" href="/"><img src="/mark.svg" width="39" height="39" alt="">CityBus</a>
+        <button id="chatbot-toggle" class="chatbot-toggle" aria-label="Ask about buses">
+            <svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 0 1-9 9 10 10 0 0 1-4-.8L3 21l1.4-5A9 9 0 1 1 21 11ZM8 10h8m-8 4h5"/></svg>
+    Ask CityBus
+        </button>
+        <a href="#contact" data-page="contact">Rider help</a>
+        <button id="helpline-btn">Emergency helplines</button>
+        <a href="/driver">Driver login</a>
+        <a href="/admin">Admin login</a>
+    </div>
+</footer>
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<script src="roads.js"></script>
+<script src="script.js"></script>
+<script src="planner.js"></script>
+<script src="chatbot.js"></script>
+<script src="eta.js"></script>
+<script src="assist.js"></script>
+<script src="home.js"></script>
+</body>
+</html>

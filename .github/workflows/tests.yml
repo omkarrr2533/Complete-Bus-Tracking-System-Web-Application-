@@ -1,0 +1,37 @@
+name: CityBus
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: citybus_ci_only
+          POSTGRES_DB: citybus_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pip check
+      - run: ruff check citybus migrations tests tools
+      - run: ruff format --check citybus migrations tests tools
+      - run: python -m citybus init --seed && alembic check
+      - run: python -m pytest -q
+      - run: python -m pytest -q
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://postgres:citybus_ci_only@127.0.0.1:5432/citybus_test
+      - run: python -m pip install playwright==1.60.0
+      - run: python -m tools.browser_smoke
+      - run: docker build -t citybus:test .

@@ -1,0 +1,10 @@
+fastapi==0.130.0
+starlette==0.52.1
+anyio==4.14.2
+pydantic==2.13.5
+uvicorn==0.52.4
+websockets==17.1
+SQLAlchemy==2.0.52
+alembic==1.19.1
+psycopg[binary]==3.3.4
+argon2-cffi==25.1.0

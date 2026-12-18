@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "citybus",
-      "runtimeExecutable": "mvn",
-      "runtimeArgs": ["spring-boot:run"],
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "uvicorn", "citybus.main:app", "--port", "8081", "--ws", "websockets-sansio", "--ws-max-size", "4096", "--no-access-log"],
       "port": 8081
     }
   ]

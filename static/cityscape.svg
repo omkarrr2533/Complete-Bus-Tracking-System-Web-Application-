@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 900 490" fill="none">
+  <title>CityBus on the road past Bibi Ka Maqbara in Aurangabad</title>
+  <defs>
+    <linearGradient id="road" x2="0" y2="1"><stop stop-color="#a8c5e4"/><stop offset="1" stop-color="#d9e9f8"/></linearGradient>
+    <linearGradient id="skyline" x2="0" y2="1"><stop stop-color="#a0c9f3"/><stop offset="1" stop-color="#d5edff"/></linearGradient>
+    <linearGradient id="glass" x2=".86" y2="1"><stop stop-color="#285383"/><stop offset=".6" stop-color="#162e51"/><stop offset="1" stop-color="#0c203b"/></linearGradient>
+    <linearGradient id="front" x2=".05" y2="1"><stop stop-color="#2368f9"/><stop offset=".7" stop-color="#094bd9"/><stop offset="1" stop-color="#083597"/></linearGradient>
+    <linearGradient id="side" x2="0" y2="1"><stop stop-color="#174cc0"/><stop offset="1" stop-color="#062578"/></linearGradient>
+    <linearGradient id="metal" x2=".2" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#afcaeb"/></linearGradient>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffbf51"/><stop offset="1" stop-color="#ffe29a"/></linearGradient>
+    <linearGradient id="marble"><stop stop-color="#fffefa"/><stop offset=".57" stop-color="#fff9e9"/><stop offset=".58" stop-color="#d5e4ee"/><stop offset="1" stop-color="#acc7e4"/></linearGradient>
+    <pattern id="flutes" width="5" height="10" patternUnits="userSpaceOnUse"><path stroke="#91b5d2" d="M2 0v10"/></pattern>
+    <pattern id="windows" width="13" height="13" patternUnits="userSpaceOnUse"><path fill="#e1f2ff" d="M0 0h6v8H0z"/></pattern>
+    <pattern id="railing" width="33" height="34" patternUnits="userSpaceOnUse"><path stroke="#618ebf" stroke-width="2" d="M0 0v34m0-17H33M0 3h33M0 31h33"/></pattern>
+    <g id="cloud" fill="#fff">
+      <path d="M0 26q6-8 23-7Q35 3 52 12C64-12 99-4 105 17q22-4 27 7l28 2Z"/>
+      <path d="M-28 31h80l-65 2zm148 3h72l-47 2z"/>
+    </g>
+    <g id="tree">
+      <path d="M1 0C-30 3-35-20-24-34c-4-23 6-57 20-61C8-101 24-74 23-55 40-21 29 1 1 0" fill="#419aaa"/>
+      <path d="M1 0C-11-16 17-34 7-57Q22-55 17-64C49-1 17 0 1 0" fill="#287694"/>
+      <path stroke="#205779" stroke-width="3" d="M0 39v-98m0 37-14-19M0-9l14-23"/>
+    </g>
+    <g id="bush">
+      <path fill="currentColor" d="M0 43Q-5 25 16 21Q18-2 41 7Q56-10 71 14Q96 15 93 43Z"/>
+      <path fill="#fff" opacity=".23" d="M7 31Q8 24 21 25Q20 6 35 9Q25 10 25 29Q16 26 7 31"/>
+    </g>
+    <g id="arch">
+      <path fill="#789dbc" d="M-9 0v-17Q-9-23 0-28Q9-23 9-17V0"/>
+      <path fill="#a6c2d9" d="M-6 0v-14q0-6 7-10Q9-21 9-16V0"/>
+      <path stroke="#fffbee" stroke-width="1.6" d="M-11 0v-31h22V0"/>
+    </g>
+    <g id="tower">
+      <path fill="url(#marble)" stroke="#92b6d5" d="M-8 152-6 39H6l3 113z"/>
+      <path fill="url(#flutes)" d="M-7 149-5 43H5l3 106z"/>
+      <path stroke="#678eb7" stroke-width="1.5" d="M0-5v15m-8 33H9M-9 79H9m-19 34h20"/>
+      <path fill="url(#marble)" stroke="#92b6d5" d="M-8 24Q-12 16 0 8Q12 16 8 24zm0 13V25H8v12zm-4 0h24l-3 5H-9zm1 36h22l-2 5H-9zm-1 34h24l-3 5H-9z"/>
+      <path stroke="#fdfbee" stroke-width="2" d="M-12 37H12M-9 24H9M-11 73H11m-23 34H12"/>
+      <path stroke="#7097bf" stroke-width="3" d="M-5 36v-6m5 6v-6m5 6v-6"/>
+      <circle cy="6" r="2.5" fill="#c8a878"/>
+    </g>
+    <g id="mausoleum">
+      <use xlink:href="#tower" transform="translate(-70 64) scale(.68)"/>
+      <use xlink:href="#tower" transform="translate(70 64) scale(.68)"/>
+      <path fill="url(#marble)" stroke="#a1bfdc" d="M-33 88v-13c-19-32 17-41 33-59 16 18 52 27 33 59v13z"/>
+      <path fill="#fffbed" d="M-34 74Q-51 45 0 16Q-24 38-15 74Z"/>
+      <path stroke="#b6cde1" d="M0 17q39 34 21 57M0 17q-39 34-21 57M0 17q20 34 8 57M0 17q-20 34-8 57"/>
+      <path fill="#92afcb" d="M-36 74h72v4h-72zM-13 29 0 14l13 15-9-5-4 3-4-3z"/>
+      <path stroke="#b69358" stroke-width="2" d="M0 17V-3"/><circle cy="10" r="3" fill="#b69358"/>
+      <path fill="#f9f4e8" d="M-68 102H68v77H-68z"/><path fill="#bfd4e6" d="M-68 102h14v77h-14zm122 0h14v77H54z"/>
+      <path stroke="#8faccc" stroke-width="3" d="M-71 102H71M-71 139H71"/>
+      <use xlink:href="#arch" x="-43" y="137"/><use xlink:href="#arch" x="43" y="137"/>
+      <use xlink:href="#arch" x="-43" y="173"/><use xlink:href="#arch" x="43" y="173"/>
+      <path fill="#fef9e7" stroke="#98b9d8" d="M-32 178V85H32v93z"/>
+      <path stroke="#c5c8be" stroke-width="3" d="M-26 174V94H26v80"/>
+      <use xlink:href="#arch" transform="translate(0 173) scale(2.35 2.26)"/>
+      <path fill="#6b8fb4" d="M-11 173v-25q11-18 22 0v25Z"/>
+      <path stroke="#f9f3df" stroke-width="3" d="M-36 85H36M-72 100H72M-71 175H71"/>
+      <use xlink:href="#tower" transform="translate(-32 64) scale(.24 .73)"/>
+      <use xlink:href="#tower" transform="translate(32 64) scale(.24 .73)"/>
+      <use xlink:href="#tower" x="-104" y="22"/><use xlink:href="#tower" x="104" y="22"/>
+      <path fill="#8eacc9" d="M-134 176h268v18h-268z"/><path stroke="#fff8e7" stroke-width="5" d="M-134 176h268"/>
+    </g>
+    <g id="wheel">
+      <ellipse cx="-7" rx="36" ry="45" fill="#07152c"/>
+      <ellipse rx="35" ry="45" fill="#142341" stroke="#09192e" stroke-width="2"/>
+      <ellipse rx="30" ry="39" stroke="#253656" stroke-width="1.5"/>
+      <ellipse rx="22" ry="30" fill="url(#metal)"/>
+      <ellipse rx="18" ry="25" fill="#425874"/><ellipse cx="2" cy="1" rx="16" ry="22" fill="#8ca8c9"/>
+      <g fill="#253956"><ellipse cy="-17" rx="3" ry="4"/><ellipse cy="17" rx="3" ry="4"/>
+        <ellipse cx="-12" rx="3" ry="4"/><ellipse cx="13" rx="3" ry="4"/>
+        <ellipse cx="-8" cy="-12" rx="2.5" ry="3.5"/><ellipse cx="9" cy="-12" rx="2.5" ry="3.5"/>
+        <ellipse cx="9" cy="12" rx="2.5" ry="3.5"/><ellipse cx="-8" cy="12" rx="2.5" ry="3.5"/>
+      </g>
+      <ellipse rx="7" ry="11" fill="#354964"/><ellipse cx="3" rx="6" ry="9" fill="url(#metal)"/>
+    </g>
+  </defs>
+
+  <!-- Deccan hills, monument and city blocks -->
+  <circle cx="256" cy="152" r="70" fill="url(#sun)"/>
+  <use xlink:href="#cloud" transform="translate(72 104) scale(.84)" opacity=".93"/>
+  <use xlink:href="#cloud" transform="translate(346 57) scale(.53)" opacity=".92"/>
+  <use xlink:href="#cloud" transform="translate(714 77) scale(1.04)" opacity=".85"/>
+  <use xlink:href="#cloud" transform="translate(471 127) scale(.67)" opacity=".85"/>
+  <path stroke="#45739f" stroke-width="2.2" stroke-linecap="round" d="M289 81q8-2 13 5 3-8 11-9m12-18q6-1 10 4 2-6 9-7m-8 42q6-1 9 3 2-5 8-5M765 53q6-1 10 4 2-6 8-6"/>
+  <path fill="#c4e0fb" d="M0 267l90-65 34-7 53 10 71-35 36-5 50 18 61-30 41 1 32 17 50 22 54-20 100-8 82 13 74-39 31 4 41 15v180H0Z"/>
+  <path fill="#adcef1" d="M0 295l100-53 53-33 53-3 45 27 62-32 73-15 48 22 83-12 27-9 80 22 85-12 90 3 55-18 46-20v180H0Z"/>
+  <use xlink:href="#mausoleum" transform="translate(633 39) scale(1.04)"/>
+  <path id="blocks" fill="url(#skyline)" d="M0 304h44v-21h36v-15h33v-33h20v17h32v-31h22v-7h12v7h8v58h11v-18h68v-34h43v53h88v-62h47v-20h22v47h20v-14h34v13h217v-20h32v-33h25v-11h20v11h11v48h15v-29h30v13h21v-44h32v171H0Z"/>
+  <path fill="url(#windows)" opacity=".6" d="M165 227h42v50h-42zm625-31h42v46h-42zm85-11h25v67h-25zM454 229h35v40h-35zM112 238h19v36h-19z"/>
+  <g color="#8db8d4">
+    <use xlink:href="#bush" x="9" y="279"/><use xlink:href="#bush" x="70" y="263"/><use xlink:href="#bush" x="738" y="240"/><use xlink:href="#bush" x="814" y="248"/>
+  </g>
+  <g transform="translate(0 14)">
+    <use xlink:href="#tree" transform="translate(66 304) scale(.7)"/><use xlink:href="#tree" transform="translate(113 296) scale(1.05)"/>
+    <use xlink:href="#tree" transform="translate(203 302) scale(.57)"/>
+    <use xlink:href="#tree" transform="translate(800 283) scale(.8)"/><use xlink:href="#tree" transform="translate(849 275) scale(1.26)"/>
+    <use xlink:href="#tree" transform="translate(891 278) scale(.8)"/>
+  </g>
+  <g color="#347d9a"><use xlink:href="#bush" x="41" y="287"/><use xlink:href="#bush" x="152" y="285"/><use xlink:href="#bush" x="779" y="280"/><use xlink:href="#bush" x="847" y="265"/></g>
+  <g color="#5db6ad"><use xlink:href="#bush" x="97" y="299"/><use xlink:href="#bush" x="830" y="297"/></g>
+  <path fill="url(#railing)" d="M0 329h245v38H0zm737-24h163v38H737z"/>
+  <path fill="#e3f1fb" d="M0 363 900 333v48H0Z"/>
+  <path fill="#7497bf" d="M0 373 900 340v41H0Z"/>
+  <path fill="url(#road)" d="M0 384 900 349v141H0Z"/>
+  <path fill="#f6fbff" d="m0 419 212-11-5 5L0 425zm748-37 152-9v4l-152 9zM73 488l169-15-12 9-83 8zm299-24 215-20-6 8-219 21zm334-29 162-16 8 6-171 17z"/>
+  <!-- Bus stop -->
+  <g transform="translate(155 191)">
+    <path fill="#254c7d" d="M-4 36h8v154h-8zM-9 168H9v23H-9z"/><path stroke="#6c92bd" stroke-width="2" d="M-2 51v114"/>
+    <rect x="-24" y="-4" width="48" height="61" rx="6" fill="#164285"/>
+    <rect x="-26" y="-5" width="46" height="59" rx="5" stroke="white" stroke-width="3.5" fill="#1156d7"/>
+    <rect x="-17" y="4" width="28" height="30" rx="5" fill="white"/>
+    <path fill="#1156d7" d="M-14 11H8v12h-22zM-14 27h5v3h-5zm17 0h5v3H3zM-12 6H6v2h-18z"/>
+    <path stroke="white" stroke-width="5" d="M-12 32v6m18-6v6"/><path stroke="#ffcf54" stroke-width="3" d="M-16 45h26"/>
+  </g>
+
+  <!-- Low-floor city bus, nearside -->
+  <ellipse cx="497" cy="400" rx="301" ry="27" transform="rotate(-4 497 400)" fill="#3d68a5" opacity=".31"/>
+  <path fill="#192e50" opacity=".57" d="m224 408 445-36 120-4-21 13-334 50z"/>
+  <path fill="#07162c" d="m236 371 508-42 29 33-357 57-180-13z"/>
+  <ellipse cx="282" cy="393" rx="28" ry="34" fill="#111e33"/>
+  <ellipse cx="421" cy="396" rx="25" ry="38" fill="#101e36"/>
+  <use xlink:href="#wheel" transform="translate(509 392) scale(.95 .98)"/>
+  <use xlink:href="#wheel" transform="translate(722 363) scale(.66 .72)"/>
+  <path fill="#acbfda" d="m338 175 16-22 85-1 50 16 8 21zm201 20 11-18 55 2 60 16 6 14Z"/>
+  <path fill="#fff" d="m338 175 16-22 78-1 8 15zm201 20 11-18 50 3 6 15Z"/>
+  <path stroke="#5f80aa" stroke-width="2" d="m456 163 22 6m-23-2 27 8M614 187l36 10"/>
+  <path fill="url(#metal)" d="M229 182q4-15 24-16l153-7q17-1 38 4l319 57q15 3 16 20l3 116-33 6q-4-37-26-36-28 1-32 45l-137 21q-4-51-43-50-39 2-46 64l-40 6-202-13z"/>
+  <path fill="url(#side)" d="m422 300 360-2v60l-33 5q-4-38-26-37-28 1-32 45l-137 21q-4-51-43-50-39 2-46 64l-40 6z"/>
+  <path fill="#1557e4" d="M441 307 782 300v12l-74 12-114 45-43 10q-12-46-51-37-27 7-34 43l-24 7Z"/>
+  <path fill="#eef6ff" d="m444 303 336-6v12l-94 5c-76 5-91 28-140 42q-18-22-42-17-21 5-32 27l-27 4Z"/>
+  <path fill="#fcb329" d="m446 305 336-6v5l-336 12z"/>
+  <path fill="#70cfff" d="M547 356c52-12 71-39 141-42-69 11-79 38-136 54z"/>
+  <path fill="#0c213f" d="m443 173 322 55q10 2 10 14l2 55-330 10Z"/>
+  <path fill="url(#glass)" d="m456 188 313 50 2 54-312 7z"/>
+  <path fill="#5a82aa" opacity=".53" d="m457 190 70 11-69 80zm91 15 54 9-66 79h-26zm70 12 34 5-56 71h-41zm98 15 31 4-45 54h-24z"/>
+  <path stroke="#0a1c38" stroke-width="5" d="m507 193 2 110m40-101 2 100m36-94 2 92m34-86 2 85m56-75 2 73m25-70 2 71m24-66 1 64m21-62 1 61"/>
+  <path fill="#091b35" d="M452 270q15-13 29 0v30h-29zm68 1q12-11 22 0v28h-22zm37 1q12-10 23 0v26h-23zm37-1q10-9 21 0v26h-21zm95 3q6-8 15 0v20h-15zm26 0q6-8 14 0v20h-14z"/>
+  <path stroke="#0d223d" stroke-width="3" d="m454 218 316 34"/>
+  <path stroke="#7899ba" stroke-width="1.4" d="m460 220 308 33"/>
+  <path fill="#081b36" d="m621 218 61 9 4 140-62 9z"/>
+  <path fill="#2d4d74" d="m628 225 22 3 3 131-22 3zm28 5 21 3 3 122-21 3z"/>
+  <path fill="#486990" d="m628 225 22 3 1 28-22 27zm29 33 20-23v20l-20 26z"/>
+  <path stroke="#081a34" stroke-width="5" d="m627 299 55-2"/>
+  <path stroke="#fcbc3a" stroke-width="2.5" d="m645 268 1 26m16-25 1 25"/>
+  <path stroke="#5987b8" stroke-width="2" d="M628 370l54-8m-92-42 2 62m161-67 1 42"/>
+  <path stroke="#020f2b" stroke-width="3" d="m757 321 18-2m-18 6 18-2m-18 6 18-2m-18 6 18-2m-18 6 18-2"/>
+  <path fill="#ffb329" d="m760 347 9-1v4l-9 1zm-204 26 10-2v5l-10 2zM460 375l9-1v6l-9 1z"/>
+  <path d="M467 401q7-56 43-57t43 47m139-21q4-43 30-44 21-1 26 36" stroke="#071936" stroke-width="5"/>
+  <text transform="matrix(1 -.065 .024 1 536 337)" fill="#1453cb" font-family="Arial,sans-serif" font-size="21" font-weight="bold" letter-spacing="-1">CityBus</text>
+
+  <!-- Cab, mirrors and windscreen -->
+  <path fill="url(#front)" d="M221 270l8-86q3-17 24-18l161-7q28-1 33 21l8 116 1 99q-1 19-15 20l-204-9q-22-2-22-19v-65z"/>
+  <path fill="#eff7ff" d="m220 281 234-6 1 58-238 1Z"/>
+  <path fill="#071b35" d="m221 290 11-99q2-19 21-19l159-7q24-1 27 19l9 109q1 23-25 25l-182-1q-23-1-20-27Z"/>
+  <path fill="url(#glass)" d="M230 297l8-78 193-5 7 83q1 13-15 13l-182-1q-13-1-11-12Z"/>
+  <path fill="#5687bb" opacity=".49" d="m239 221 86-3-90 66zm110-4 47-1-99 92h-55zm62-1h11l-96 92h-12z"/>
+  <path fill="#0b1d35" d="M237 303v-16q5-12 25-11 18 0 20 9l3 20zm57 1v-33q6-9 22-8t19 10v31zm74 0v-32q7-14 25-13t23 13v32z"/>
+  <path stroke="#7f98b2" stroke-width="3" d="m249 234-3 38m166-42 4 36M335 223v77"/>
+  <path stroke="#8196aa" stroke-width="4" d="M355 304q11-26 48-2"/>
+  <path fill="#0b1e39" d="m231 295 199 3-3 13H237Z"/>
+  <path stroke="#071426" stroke-width="3" stroke-linecap="round" d="m255 305 64-22m-33 4 46-8m23 29 54-25m-28 6 39-10"/>
+  <path fill="#040e20" d="m246 181 177-7 4 33-185 4Z"/>
+  <text transform="matrix(1 -.03 -.035 1 256 205)" fill="#ffc451" font-family="Consolas,monospace" font-size="24" font-weight="bold" letter-spacing="2">01  CSMSS</text>
+  <path fill="#ffb11d" d="m215 320 240 2v6l-240-1Z"/>
+  <path fill="#0a388e" d="m217 338 41 6q9 1 19 15l112 2q9-13 20-14l42-5-5 34-222-6Z"/>
+  <path fill="#0a1b38" d="m218 346 43 7q8 2 13 15l-50-4zm181 25q6-13 14-15l37-6-3 17z"/>
+  <path fill="#fff" d="m221 347 39 7 6 8-39-5zm185 18 6-8 37-6-5 9z"/>
+  <path stroke="#ffb421" stroke-width="4" d="m225 360 16 3m187 2 17-2"/>
+  <path fill="#072458" d="m219 378 51 4 8 11 111 3 8-11 55-1-7 24-215-9z"/>
+  <path fill="#a6cbed" d="m231 386 20 1 2 6-19-1zm181 7 22-1-3 6-21 1z"/>
+  <path fill="#ffb622" d="m304 378 61 2-1 14-60-2z"/>
+  <text transform="rotate(2 309 389)" x="309" y="389" font-family="Arial" font-size="8.6" font-weight="bold" fill="#272b3c">MH 20 CB 01</text>
+  <path stroke="#0a347e" stroke-width="3" d="m294 363 81 2m-79 4 77 2"/>
+  <path stroke="#92caff" stroke-width="2" d="m281 345 41 1m24 0 41 1"/>
+  <circle cx="334" cy="346" r="9" fill="url(#metal)"/><path fill="#1143a2" d="m328 345 12-3-6 10-1-5Z"/>
+  <path stroke="#0e2443" stroke-linejoin="round" stroke-width="7" d="M235 222v-14l-32 9v42m231-48 44 4v45"/>
+  <rect x="193" y="227" width="18" height="42" rx="6" fill="#102744"/>
+  <rect x="464" y="224" width="24" height="50" rx="7" fill="#0b1d35"/>
+  <path stroke="#42628b" stroke-width="3" stroke-linecap="round" d="M197 232v27m273-29v33"/>
+</svg>

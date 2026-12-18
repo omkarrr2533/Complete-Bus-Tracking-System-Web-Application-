@@ -1,0 +1,9 @@
+*
+!citybus/
+!static/
+!migrations/
+!alembic.ini
+!requirements.txt
+**/__pycache__/
+**/*.pyc
+**/.env
