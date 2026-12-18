@@ -1,6 +1,6 @@
 # CityBus Tracker
 
-Live bus tracking and journey planning for Aurangabad. The Python application serves the rider site, driver dashboard, administration console, REST API and WebSocket feed on one origin. The included network has four routes, 23 route stops and five buses. Real positions appear when a driver shares GPS.
+Live bus tracking and journey planning for Aurangabad. The Python application serves the rider site, driver dashboard, administration console, REST API and WebSocket feed on one origin. The sample network has four routes, 67 stop entries at 55 distinct locations and five buses. Real positions appear when a driver shares GPS.
 
 | Page | Access | What you can do |
 | --- | --- | --- |
@@ -36,6 +36,27 @@ Start the application. Use the same hostname in all browser tabs.
 Open [the rider site](http://127.0.0.1:8081/), [the driver dashboard](http://127.0.0.1:8081/driver) or [the admin console](http://127.0.0.1:8081/admin). To see a live bus, sign in as its driver, turn on **Share live GPS** and grant location permission. Keep the driver page open. Turning sharing off clears the public position and trace. A page reload leaves sharing off.
 
 On Linux or macOS, use `python3.13 -m venv .venv`, then `source .venv/bin/activate` and replace `.\.venv\Scripts\python.exe` with `python`. The commands below assume that the environment is active.
+
+## Routes and maps
+
+Open **Home → Open map** to explore the full network or choose one route. Select a route name in **Routes** to see its ordered stops. In **Live tracking**, search by stop, route or bus and select a stop in the list to locate it. The trip planner also accepts clicks on stop markers.
+
+| Route | Origin | Stops including CSMSS |
+| --- | --- | ---: |
+| 1 | Ranjangaon Phata | 11 |
+| 2 | Fame Tapadia Signal | 23 |
+| 3 | Chikalthana | 18 |
+| 4 | Baliram Patil High School | 15 |
+
+These are illustrative college routes. Confirm pickup points, permitted turns, travel directions and timings with the transport office before publishing. The planner assumes service in both directions and estimates distance and time from stored paths. For example, the sample journey from API Corner to Sutgirni Chowk changes from route 3 to route 4 at Seven Hills Signal.
+
+The seed builds on this project's earlier stop lists (commit `1a1c48d`). Geographic references include [ASCDCL's junction inventory](https://aurangabadsmartcity.in/assets/career/Invitation_for_EOI_Final_16Jul2025.pdf), nearby MIT services through [Waluj](https://mit.asia/wp-content/uploads/2025/05/Regular-Shift-Route-5-Bajajnagar-Waluj-To-MIT.pdf) and [TV Centre](https://mit.asia/wp-content/uploads/2025/05/Regular-Shift-Route-3-TV-Center-To-MIT.pdf), and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). These references identify local landmarks. They do not confirm a CSMSS pickup.
+
+For an existing sample installation, back up the database and run `python -m citybus update-network` using the same database settings as the server. Each route is upgraded only if its path and ordered stops still match the original seed. Custom paths and stops are skipped. The command preserves existing stop IDs, bus assignments, schedules, accounts and route names. Rerunning it is safe.
+
+Leaflet 1.9.4 is bundled under `static/vendor/leaflet` with its license. The browser displays standard OpenStreetMap tiles without an API key. It requests optional driving geometry from OSRM using only published route waypoints. If tiles fail, the map keeps the route lines, stops and controls and offers **Retry**. If routing fails, the stored path remains visible. The browser caches only successful routing results for seven days. Loading the app and network data still requires the Python server.
+
+For production, plan tile and routing capacity. Follow the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and [OSRM demo server limits](https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server). Browser throttling applies per page. Public servers provide no uptime guarantee. For higher traffic use dedicated services, update `static/maps.js` and `static/roads.js`, and allow the routing origin in the content security policy.
 
 ## Staff access
 

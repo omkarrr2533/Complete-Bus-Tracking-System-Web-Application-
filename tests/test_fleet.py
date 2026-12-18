@@ -42,7 +42,17 @@ def test_pages(client, path):
 
 def test_seed_and_pages(client):
     rows = client.get(ROUTES).json()
-    assert len(rows) == 4 and sum(len(r["stops"]) for r in rows) == 23
+    assert [len(r["stops"]) for r in rows] == [11, 23, 18, 15]
+    coordinates = {}
+    for route in rows:
+        indices = []
+        for stop in route["stops"]:
+            point = [stop["lat"], stop["lng"]]
+            assert coordinates.setdefault(stop["name"], point) == point
+            indices.append(route["path"].index(point))
+        assert indices == sorted(set(indices))
+        assert route["stops"][-1]["name"] == "CSMSS"
+    assert len(coordinates) == 55
     assert rows[0]["busCount"] == 2
     assert client.get(ROUTES + "/1").json() == rows[0]
     page = client.get(BUSES + "?size=2&page=1").json()

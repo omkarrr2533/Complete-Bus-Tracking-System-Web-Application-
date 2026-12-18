@@ -12,13 +12,6 @@
 
     const $ = id => document.getElementById(id);
 
-    // Road-snapped polyline with graceful fallback (see roads.js)
-    const snapLine = (map, pts, opts) =>
-        (typeof window.drawSnappedPolyline === 'function')
-            ? window.drawSnappedPolyline(map, pts, opts)
-            : L.polyline(pts, opts).addTo(map);
-
-    // ── Setup ──────────────────────────────────────────────────────────
     function initPlannerMap() {
         if (plannerMap) { plannerMap.invalidateSize(); return; }
         const el = $('planner-map');
@@ -30,30 +23,24 @@
             el.textContent = 'Map unavailable. Choose stops from the lists to plan a journey.';
             return;
         }
-        plannerMap = L.map('planner-map').setView([19.8762, 75.3433], 12);
-        window.addThemedTiles(plannerMap);
-
-        // Faint network underlay so users see where the buses go
-        loadBusRoutes().then(routes => {
-            Object.values(routes).forEach(route => {
-                if (!route.active) return;
-                snapLine(plannerMap, route.stops.map(s => s.coords),
-                    { color: route.color, weight: 2, opacity: 0.35 });
-            });
-        });
-
-        plannerMap.on('click', e => {
-            const { lat, lng } = e.latlng;
-            setPickedPoint(mapPick.next, [lat, lng]);
+        plannerMap = CityMaps.create('planner-map');
+        const pick = (coords, named = false) => {
+            setPickedPoint(mapPick.next, coords, named);
             mapPick.next = mapPick.next === 'from' ? 'to' : 'from';
-        });
+        };
+        loadBusRoutes().then(routes => CityMaps.plot(plannerMap, Object.values(routes), {
+            muted: true, onPick: stop => pick(stop.coords, true)
+        }));
+        plannerMap.on('click', e => pick([e.latlng.lat, e.latlng.lng]));
     }
 
-    function setPickedPoint(which, coords) {
+    function setPickedPoint(which, coords, named) {
+        clearLegLayers();
+        $('journey-result').style.display = 'none';
         mapPick[which] = coords;
         const select = $(which === 'from' ? 'planner-from' : 'planner-to');
-        ensureMapPointOption(select, which);
-        select.value = `map:${which}`;
+        if (!named) ensureMapPointOption(select, which);
+        select.value = named ? coords.join(',') : `map:${which}`;
 
         if (pickMarkers[which]) plannerMap.removeLayer(pickMarkers[which]);
         pickMarkers[which] = L.marker(coords, {
@@ -287,22 +274,31 @@
     function drawLegsOnMap(legs) {
         if (!plannerMap) return;
         clearLegLayers();
+        Object.values(pickMarkers).forEach(marker => marker?.remove());
+        pickMarkers = { from: null, to: null };
         const bounds = [];
         legs.forEach(leg => {
             if (!leg.geometry || leg.geometry.length < 2) return;
             let line;
             if (leg.mode === 'WALK') {
                 // Walks stay straight/dashed (short hops); no road snap needed
-                line = L.polyline(leg.geometry, { color: '#64748b', weight: 4, opacity: 0.8, dashArray: '2 8', lineCap: 'round' })
+                line = L.polyline(leg.geometry, { interactive: false, color: '#64748b', weight: 4, opacity: 0.8, dashArray: '2 8', lineCap: 'round' })
                     .addTo(plannerMap);
                 leg.geometry.forEach(p => bounds.push(p));
             } else {
-                // Ride legs hug the road — snapped through the route's stops
-                // (routing through the sparse backend path geometry detours badly)
-                const wp = rideLegWaypoints(leg);
-                line = snapLine(plannerMap, wp,
-                    { color: leg.routeColor || '#1155da', weight: 6, opacity: 0.9, lineCap: 'round' });
-                wp.forEach(p => bounds.push(p));
+                line = L.polyline(leg.geometry, {
+                    color: leg.routeColor || '#1155da', weight: 6, opacity: 0.9,
+                    lineCap: 'round', className: 'journey-line', interactive: false
+                }).addTo(plannerMap);
+                bounds.push(...leg.geometry);
+                const route = window.busRoutes?.[leg.routeNumber];
+                if (route) getRouteRoadGeom(route).then(path => {
+                    if (!route.roadGeom || !plannerMap.hasLayer(line)) return;
+                    const start = eta_routePos(leg.geometry[0], path);
+                    const end = eta_routePos(leg.geometry.at(-1), path);
+                    const reverse = start.seg + start.t > end.seg + end.t;
+                    line.setLatLngs(reverse ? eta_subPath(path, end, start).reverse() : eta_subPath(path, start, end));
+                });
             }
             legLayers.push(line);
         });
@@ -321,23 +317,7 @@
             }).addTo(plannerMap);
             legLayers.push(marker);
         });
-        if (bounds.length) plannerMap.fitBounds(bounds, { padding: [40, 40] });
-    }
-
-    // A ride leg's map geometry, built from the route's stops between the
-    // boarding and alighting stop (clean OSRM input) rather than the sparse
-    // backend path slice, which snaps to big detours.
-    function rideLegWaypoints(leg) {
-        const route = window.busRoutes && window.busRoutes[String(leg.routeNumber)];
-        if (!route || !route.stops) return leg.geometry;
-        const names = route.stops.map(s => s.name);
-        const i = names.indexOf(leg.fromName);
-        const j = names.indexOf(leg.toName);
-        if (i < 0 || j < 0) return leg.geometry;
-        const step = i <= j ? 1 : -1;
-        const pts = [];
-        for (let k = i; k !== j + step; k += step) pts.push(route.stops[k].coords);
-        return pts.length >= 2 ? pts : leg.geometry;
+        if (bounds.length) CityMaps.frame(plannerMap, bounds);
     }
 
     function clearLegLayers() {

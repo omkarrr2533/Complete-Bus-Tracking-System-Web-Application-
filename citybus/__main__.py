@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .auth import hash_password, revoke_account
 from .config import Settings
-from .db import Account, Bus, Route, database
+from .db import Account, Bus, Route, Stop, database, now
 from .fleet import apply_route
 from .schemas import RouteInput, Username
 
@@ -37,6 +37,37 @@ def seed(db):
     for code, number in data["buses"].items():
         db.add(Bus(code=code, route=routes[number], active=True))
     return True
+
+
+def update_network(db):
+    """Expand only the unmodified geometry shipped with the original four routes."""
+    root = Path(__file__).parent
+    original = json.loads((root / "original_routes.json").read_text(encoding="utf-8"))
+    network = json.loads((root / "network.json").read_text(encoding="utf-8"))
+    updated = []
+    for raw in network["routes"]:
+        new = RouteInput.model_validate(raw)
+        old = original.get(str(new.route_number))
+        route = db.scalar(select(Route).where(Route.route_number == new.route_number))
+        if not old or not route:
+            continue
+        current = [[s.name, s.lat, s.lng] for s in route.stops]
+        if route.path != old["path"] or current != old["stops"]:
+            continue
+        # Retain every existing stop ID, the route ID, schedules and assignments.
+        existing = {s.name: s for s in route.stops}
+        if not existing.keys() <= {s.name for s in new.stops}:
+            raise ValueError("The new network is missing an existing stop")
+        for position, entry in enumerate(new.stops):
+            stop = existing.get(entry.name)
+            if stop is None:
+                stop = Stop(name=entry.name)
+                route.stops.append(stop)
+            stop.position, stop.lat, stop.lng = position, entry.lat, entry.lng
+        route.path = new.path
+        route.updated_at = now()
+        updated.append(new.route_number)
+    return updated
 
 
 def password(username):
@@ -88,6 +119,7 @@ def main():
     sub.add_parser("init").add_argument(
         "--seed", action="store_true", help="Add the Aurangabad network"
     )
+    sub.add_parser("update-network", help="Expand unchanged routes from the original seed")
     for action in (
         "create-user",
         "reset-password",
@@ -114,6 +146,10 @@ def main():
             if args.seed:
                 with sessions.begin() as db:
                     print("Network seeded." if seed(db) else "Existing network preserved.")
+        elif args.command == "update-network":
+            with sessions.begin() as db:
+                updated = update_network(db)
+            print("Updated route numbers:", updated)
         else:
             with sessions.begin() as db:
                 manage(db, args)

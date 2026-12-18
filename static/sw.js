@@ -1,13 +1,17 @@
 // CityBus Tracker service worker.
 // Network-first for app code (HTML/JS/CSS) so deployments reach users
 // immediately; the cache only serves as an offline fallback.
-const CACHE_NAME = 'citybus-v5';
+const CACHE_NAME = 'citybus-v6';
 const PRECACHE = [
   '/',
   '/styles.css',
   '/script.js',
   '/eta.js',
   '/assist.js',
+  '/vendor/leaflet/leaflet.js',
+  '/vendor/leaflet/leaflet.css',
+  '/maps.js',
+  '/maps.css',
   '/roads.js',
   '/planner.js',
   '/home.css',

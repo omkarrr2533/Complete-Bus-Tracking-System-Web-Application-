@@ -182,7 +182,7 @@ class CityBusChatbot {
         this.conversationHistory.push({ role: 'user', content: message });
 
         // Analyze intent and generate response
-        let response = await this.analyzeIntent(lowerMessage, message);
+        const response = await this.analyzeIntent(lowerMessage);
 
         // Save bot response to history
         this.conversationHistory.push({ role: 'assistant', content: response });
@@ -193,157 +193,49 @@ class CityBusChatbot {
         return response;
     }
 
-    async analyzeIntent(lowerMessage, originalMessage) {
-        // Intent detection
-        if (lowerMessage.includes('track') || lowerMessage.includes('where') || lowerMessage.includes('location')) {
-            return this.handleTrackingQuery(lowerMessage, originalMessage);
+    async analyzeIntent(message) {
+        const routes = Object.values(await loadBusRoutes()).filter(route => route.active);
+        if (!routes.length) return 'No active routes are available right now.';
+        const bus = message.match(/\bbus[\s-]*(\d+)\b/);
+        if (bus) {
+            const fleet = await apiGet('/api/v1/buses?size=100');
+            const vehicle = fleet.content.find(b => b.code.toLowerCase() === `bus-${bus[1]}`);
+            if (!vehicle) return 'I could not find that bus in the fleet.';
+            const route = routes.find(r => r.number === vehicle.routeNumber);
+            if (!route) return 'That bus has no active route.';
+            const label = `**${vehicle.code.toUpperCase()}** on Route ${route.number} - ${route.name}`;
+            if (!vehicle.live?.visible || !vehicle.live.coords) return `${label}\nLive GPS is currently off.`;
+            const nearest = route.stops.map(stop => ({
+                name: stop.name, km: haversineKm(...vehicle.live.coords, ...stop.coords)
+            })).sort((a, b) => a.km - b.km)[0];
+            return `${label}\nNearest stop to its last position is ${nearest.name} (${nearest.km.toFixed(1)} km away).`;
         }
-        else if (lowerMessage.includes('route') || lowerMessage.includes('how to get') || lowerMessage.includes('way to')) {
-            return this.handleRouteQuery(lowerMessage, originalMessage);
+        const number = message.match(/\broute\s*(\d+)\b/)?.[1];
+        const schedule = /\b(schedule|time|when|timetable|first|last)\b/.test(message);
+        const query = message.replace(/\b(bus|stop|station|route|which|at|near|from|to|where|is|the|for|schedule)\b/g, ' ').trim();
+        const matches = routes.filter(route => route.stops.some(({name}) =>
+            message.includes(name.toLowerCase()) || (query.length >= 3 && name.toLowerCase().includes(query))));
+        const selected = number ? routes.filter(r => r.number === Number(number)) : matches;
+        if (number && !selected.length) return 'That route is unavailable. Ask for all routes to see active services.';
+        const list = selected.length ? selected : routes;
+        const title = r => `**Route ${r.number}** - ${r.name}`;
+        if (schedule) return list.map(r =>
+            `${title(r)}\n${formatTime12h(r.firstBus)} to ${formatTime12h(r.lastBus)}, every ${r.frequencyMinutes} minutes`
+        ).join('\n\n');
+        if (selected.length === 1) {
+            const r = selected[0];
+            return `${title(r)}\n${r.stops.length} stops\n${r.stops.map(s => s.name).join(' \u2192 ')}`;
         }
-        else if (lowerMessage.includes('schedule') || lowerMessage.includes('time') || lowerMessage.includes('when')) {
-            return this.handleScheduleQuery(lowerMessage, originalMessage);
+        if (selected.length || /\broutes?\b/.test(message)) {
+            return list.map(r => `${title(r)} (${r.stops.length} stops)`).join('\n');
         }
-        else if (lowerMessage.includes('stop') || lowerMessage.includes('station') || lowerMessage.includes('stand')) {
-            return this.handleStopQuery(lowerMessage, originalMessage);
-        }
-        else if (lowerMessage.includes('hello') || lowerMessage.includes('hi') || lowerMessage.includes('hey')) {
-            return "Hello! 👋 I'm here to help you with all your bus-related questions. What would you like to know?";
-        }
-        else if (lowerMessage.includes('thank') || lowerMessage.includes('thanks')) {
-            return "You're welcome! 😊 Is there anything else I can help you with?";
-        }
-        else if (lowerMessage.includes('help') || lowerMessage.includes('what can you do')) {
-            return this.getHelpResponse();
-        }
-        else {
-            return this.handleGeneralQuery(originalMessage);
-        }
-    }
-
-    handleTrackingQuery(message, originalMessage) {
-        // Extract bus number from message
-        const busMatch = originalMessage.match(/(bus|bus-)?(\d+)/i);
-        const busNumber = busMatch ? busMatch[2] || busMatch[1] : null;
-
-        if (busNumber) {
-            // Simulate real-time tracking data
-            const buses = {
-                '1': { location: "Near Alphonsa Stop", nextStop: "Pratap Chowk", eta: "3 min", distance: "1.2 km" },
-                '2': { location: "At Railway Station", nextStop: "Paithan Road", eta: "7 min", distance: "2.8 km" },
-                '3': { location: "Approaching City Center", nextStop: "Medical College", eta: "5 min", distance: "1.8 km" },
-                '4': { location: "At MIDC Road", nextStop: "Gollwadi Chowk", eta: "2 min", distance: "0.8 km" },
-                '5': { location: "Near Fame Signal", nextStop: "N1 Ganpati", eta: "4 min", distance: "1.5 km" }
-            };
-
-            const busInfo = buses[busNumber];
-            if (busInfo) {
-                return `🚌 **Bus ${busNumber} Tracking Info:**\n\n📍 **Current Location:** ${busInfo.location}\n⏭️ **Next Stop:** ${busInfo.nextStop}\n⏱️ **ETA to Next Stop:** ${busInfo.eta}\n📏 **Distance:** ${busInfo.distance}\n\n💡 *Tip: Click "Track Bus" above to see it on the map!*`;
-            }
-        }
-
-        return `I can help you track buses! Please specify which bus you're looking for. For example:\n\n• "Where is bus 1?"\n• "Track bus 3"\n• "Bus 2 location"\n\nAvailable buses: 1, 2, 3, 4, 5`;
-    }
-
-    handleRouteQuery(message, originalMessage) {
-        const routes = {
-            '1': {
-                name: "Ranjangaon Phata Route",
-                stops: ["Ranjangaon Phata", "Alphonsa", "Pratap Chowk", "MIDC Road", "Gollwadi Chowk", "CSMSS"],
-                duration: "45 minutes",
-                frequency: "Every 15 minutes"
-            },
-            '2': {
-                name: "Fame Tapadia Signal Route",
-                stops: ["Fame Signal", "N1 Ganpati", "Wokhardt", "Railway Station", "Paithan Road", "CSMSS"],
-                duration: "55 minutes",
-                frequency: "Every 20 minutes"
-            }
-        };
-
-        if (message.includes('1') || message.includes('ranjangaon')) {
-            const route = routes['1'];
-            return `🟥 **Route 1: ${route.name}**\n\n🚏 **Stops:** ${route.stops.join(' → ')}\n⏱️ **Duration:** ${route.duration}\n🔄 **Frequency:** ${route.frequency}\n\n📍 *Total stops: ${route.stops.length}*`;
-        }
-        else if (message.includes('2') || message.includes('fame') || message.includes('tapadia')) {
-            const route = routes['2'];
-            return `🟦 **Route 2: ${route.name}**\n\n🚏 **Stops:** ${route.stops.join(' → ')}\n⏱️ **Duration:** ${route.duration}\n🔄 **Frequency:** ${route.frequency}\n\n📍 *Total stops: ${route.stops.length}*`;
-        }
-
-        return `I can provide route information! Which route are you interested in?\n\n• **Route 1:** Ranjangaon Phata\n• **Route 2:** Fame Tapadia Signal\n\nTry asking: "Tell me about route 1" or "What's the route 2 schedule?"`;
-    }
-
-    handleScheduleQuery(message, originalMessage) {
-        const schedules = {
-            'weekday': {
-                '1': "6:00 AM - 10:00 PM (Every 15 min)",
-                '2': "5:30 AM - 10:30 PM (Every 20 min)"
-            },
-            'weekend': {
-                '1': "6:30 AM - 9:30 PM (Every 20 min)",
-                '2': "6:00 AM - 10:00 PM (Every 25 min)"
-            }
-        };
-
-        if (message.includes('1')) {
-            return `📅 **Route 1 Schedule:**\n\n**Weekdays:** ${schedules.weekday['1']}\n**Weekends:** ${schedules.weekend['1']}\n\n⏰ *First bus: 6:00 AM | Last bus: 10:00 PM*`;
-        }
-        else if (message.includes('2')) {
-            return `📅 **Route 2 Schedule:**\n\n**Weekdays:** ${schedules.weekday['2']}\n**Weekends:** ${schedules.weekend['2']}\n\n⏰ *First bus: 5:30 AM | Last bus: 10:30 PM*`;
-        }
-
-        return `Here are the general bus schedules:\n\n**Route 1 (Ranjangaon Phata):**\n• Weekdays: 6:00 AM - 10:00 PM\n• Weekends: 6:30 AM - 9:30 PM\n\n**Route 2 (Fame Tapadia):**\n• Weekdays: 5:30 AM - 10:30 PM\n• Weekends: 6:00 AM - 10:00 PM\n\nAsk about a specific route for more details!`;
-    }
-
-    handleStopQuery(message, originalMessage) {
-        const stops = {
-            'railway': { routes: [1, 2], location: "Station Road", facilities: ["Ticket Counter", "Waiting Area", "Restrooms"] },
-            'city center': { routes: [1], location: "Main Square", facilities: ["Shopping Mall", "Food Court"] },
-            'medical college': { routes: [1], location: "College Road", facilities: ["Hospital", "Pharmacy"] },
-            'fame signal': { routes: [2], location: "Tapadia Road", facilities: ["Signal", "Commercial Area"] }
-        };
-
-        for (const [stopName, info] of Object.entries(stops)) {
-            if (message.includes(stopName)) {
-                return `📍 **${stopName.toUpperCase()} Bus Stop**\n\n🚌 **Routes:** ${info.routes.join(', ')}\n📌 **Location:** ${info.location}\n🏪 **Facilities:** ${info.facilities.join(', ')}\n\nℹ️ *Serves ${info.routes.length} route(s)*`;
-            }
-        }
-
-        return `I have information about these major stops:\n\n• Railway Station\n• City Center\n• Medical College\n• Fame Signal\n\nWhich stop are you interested in?`;
-    }
-
-    handleGeneralQuery(message) {
-        // For unknown queries, provide helpful suggestions
-        return `I'm not sure I understand. Here's what I can help you with:\n\n🚌 **Bus Tracking** - "Where is bus 1?"\n🗺️ **Route Info** - "Tell me about route 2"\n⏰ **Schedules** - "What's the schedule for route 1?"\n📍 **Stop Info** - "Information about railway station"\n\nTry rephrasing your question or use the quick buttons above!`;
-    }
-
-    getHelpResponse() {
-        return `**CityBus Assistant Help Guide** 🚌\n\nI can help you with:\n\n🔍 **Real-time Tracking**\n• "Where is bus 3?"\n• "Track bus 1 location"\n\n🗺️ **Route Information**\n• "Route 1 details"\n• "Show me route 2 stops"\n\n⏰ **Schedule & Timing**\n• "Route 1 schedule"\n• "When does the last bus run?"\n\n📍 **Stop Information**\n• "Railway station bus stop"\n• "Facilities at city center"\n\n💡 **Quick Tips:**\n• Use specific bus numbers (1-5)\n• Mention route numbers (1 or 2)\n• Ask about specific locations\n\nWhat would you like to know?`;
+        if (message.includes('track')) return 'Which bus? Try "Where is bus 1?"';
+        return 'Ask about a stop, a route number, a bus location or the timetable.';
     }
 
     handleQuickAction(action) {
-        const actions = {
-            'track-bus': "I can help you track buses! Which bus are you looking for? Try: 'Where is bus 1?' or 'Track bus 3'",
-            'find-route': "I have information about Route 1 (Ranjangaon Phata) and Route 2 (Fame Tapadia). Which route would you like to know about?",
-            'schedule': "I can tell you about bus schedules! Are you interested in Route 1 or Route 2 schedule?"
-        };
-
-        this.addMessage({
-            type: 'user',
-            content: this.getQuickActionPrompt(action),
-            timestamp: new Date()
-        });
-
-        this.showTypingIndicator();
-
-        setTimeout(() => {
-            this.hideTypingIndicator();
-            this.addMessage({
-                type: 'bot',
-                content: actions[action],
-                timestamp: new Date()
-            });
-        }, 800);
+        this.input.value = this.getQuickActionPrompt(action);
+        this.sendMessage();
     }
 
     getQuickActionPrompt(action) {
@@ -379,7 +271,7 @@ class CityBusChatbot {
 
     formatMessage(content) {
         // Convert line breaks and basic formatting
-        return content.replace(/\n/g, '<br>')
+        return escapeHtml(content).replace(/\n/g, '<br>')
                      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
                      .replace(/\*(.*?)\*/g, '<em>$1</em>');
     }
@@ -412,19 +304,6 @@ class CityBusChatbot {
         }
     }
 
-    // Method to integrate with existing bus tracking
-    trackBusOnMap(busId) {
-        if (typeof trackBus === 'function') {
-            trackBus(`bus-${busId}`, '1'); // Default to route 1
-        }
-
-        // Switch to tracking page if available
-        if (typeof switchToPage === 'function') {
-            switchToPage('tracking');
-        }
-
-        this.closeChatbot();
-    }
 }
 
 // Initialize chatbot when DOM is loaded

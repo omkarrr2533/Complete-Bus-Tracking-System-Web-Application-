@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CityBus Tracker - Aurangabad</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
     <link rel="icon" href="/mark.svg">
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/components.css">
@@ -13,6 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/home.css">
+    <link rel="stylesheet" href="/maps.css">
     <script src="/theme.js" defer></script>
 </head>
 <body>
@@ -94,6 +95,9 @@
         <dialog id="network-dialog" aria-labelledby="network-title">
             <div class="board-title">
                 <h2 id="network-title">Network map</h2>
+                <select id="network-route" aria-label="Show route on network map" hidden>
+                    <option value="">All routes</option>
+                </select>
                 <button type="button" id="close-map" aria-label="Close map"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
             </div>
             <div id="home-map"></div>
@@ -106,7 +110,7 @@
         <p>Select a bus to track its location in real-time</p>
 
         <div class="search-container">
-            <input type="text" id="route-search" aria-label="Search for a bus or route" placeholder="Search by bus number or route...">
+            <input type="text" id="route-search" aria-label="Search by stop, route or bus" placeholder="Search by stop, route or bus">
             <button class="btn" id="search-btn">
                 <i class="fas fa-search"></i>
                 Search
@@ -384,7 +388,7 @@
             </details>
             <details>
                 <summary>Why is the map unavailable?</summary>
-                <p>Check your internet connection and reload the page. You can still use the bus list and plan journeys between named stops while the map is unavailable.</p>
+                <p>Street detail needs an internet connection. The route lines and stops stay visible if streets do not load. Reconnect and choose Retry on the map.</p>
             </details>
         </div>
         <p>Found a problem with the app? <a href="https://github.com/omkarrr2533/Complete-Bus-Tracking-System-Web-Application-/issues" target="_blank" rel="noopener">Report an issue on GitHub</a>.</p>
@@ -439,8 +443,9 @@
         <a href="/admin">Admin login</a>
     </div>
 </footer>
-<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
-<script src="roads.js"></script>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/roads.js"></script>
+<script src="/maps.js"></script>
 <script src="script.js"></script>
 <script src="planner.js"></script>
 <script src="chatbot.js"></script>

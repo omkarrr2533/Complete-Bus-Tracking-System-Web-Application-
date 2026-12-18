@@ -11,7 +11,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css"/>
+    <link rel="stylesheet" href="/maps.css">
     <script src="/theme.js" defer></script>
 </head>
 <body data-portal="DRIVER">
@@ -209,7 +210,9 @@
     </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/roads.js"></script>
+<script src="/maps.js"></script>
 <dialog id="password-dialog" aria-labelledby="password-title">
     <form>
         <h2 id="password-title">Change password</h2>

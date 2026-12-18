@@ -99,7 +99,7 @@ function calculateAndShowETA(busId, routeId, busCoords) {
     const path = (route.roadGeom && route.roadGeom.length >= 2) ? route.roadGeom : route.path;
     if (!route.roadGeom && typeof getRouteRoadGeom === 'function') {
         getRouteRoadGeom(route).then(() => {
-            if (activeEtaBusId === busId && activeEtaRouteId === routeId) {
+            if (route.roadGeom && activeEtaBusId === busId && activeEtaRouteId === routeId) {
                 calculateAndShowETA(busId, routeId, busCoords);
             }
         });

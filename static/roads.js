@@ -1,107 +1,87 @@
-// CityBus Tracker — road snapping
-//
-// The seeded route paths are sparse waypoints, so a raw polyline cuts across
-// blocks instead of hugging the road. This module snaps a waypoint list to the
-// real street network with the public OSRM routing service and returns dense,
-// road-following geometry for Leaflet.
-//
-// It is defensive by design: results are memo-cached (in-memory + localStorage
-// for a week), requests time out, and ANY failure falls back to the original
-// waypoints — so a blocked/oflfline OSRM never breaks the map, it just looks
-// like it did before.
-
+// Road geometry for published routes only. Rider and driver positions stay out of OSRM.
 (() => {
     'use strict';
+    const service = 'https://router.project-osrm.org/route/v1/driving/';
+    const pending = new Map();
+    const failed = new Map();
+    const batch = 24;
+    let queue = Promise.resolve();
+    let nextRequest = 0;
 
-    const OSRM = 'https://router.project-osrm.org/route/v1/driving/';
-    const TIMEOUT_MS = 7000;
-    const CACHE_PREFIX = 'roadsnap:v1:';
-    const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-    const MAX_WAYPOINTS = 24;            // keep the request URL well-formed
-
-    const memo = new Map();
-
-    function keyFor(waypoints) {
-        // 5-decimal rounding (~1 m) keeps the key stable across float noise
-        return CACHE_PREFIX + waypoints.map(p => p.map(n => n.toFixed(5)).join(',')).join(';');
+    function valid(points) {
+        return Array.isArray(points) && points.length >= 2 && points.every(p =>
+            Array.isArray(p) && Number.isFinite(p[0]) && Math.abs(p[0]) <= 90 &&
+            Number.isFinite(p[1]) && Math.abs(p[1]) <= 180);
     }
 
-    function readCache(key) {
-        if (memo.has(key)) return memo.get(key);
+    function cached(key) {
         try {
-            const raw = localStorage.getItem(key);
-            if (!raw) return null;
-            const { t, geom } = JSON.parse(raw);
-            if (Date.now() - t > CACHE_TTL_MS) { localStorage.removeItem(key); return null; }
-            memo.set(key, geom);
-            return geom;
-        } catch { return null; }
+            const entry = JSON.parse(localStorage.getItem(key));
+            if (entry && Date.now() - entry.time < 7 * 86400000 && valid(entry.path)) return entry.path;
+        } catch { /* Storage is optional. */ }
     }
 
-    function writeCache(key, geom) {
-        memo.set(key, geom);
-        try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), geom })); }
-        catch { /* quota — in-memory memo still serves this session */ }
-    }
-
-    // Thin a long waypoint list to <= MAX so the OSRM URL stays valid, always
-    // keeping the first and last points.
-    function thin(waypoints) {
-        if (waypoints.length <= MAX_WAYPOINTS) return waypoints;
-        const step = (waypoints.length - 1) / (MAX_WAYPOINTS - 1);
-        const out = [];
-        for (let i = 0; i < MAX_WAYPOINTS; i++) out.push(waypoints[Math.round(i * step)]);
-        return out;
-    }
-
-    /**
-     * Snap [ [lat,lng], ... ] to the road network.
-     * @returns Promise<[lat,lng][]> — road geometry, or the input on any failure.
-     */
-    async function snapToRoads(waypoints) {
-        if (!Array.isArray(waypoints) || waypoints.length < 2) return waypoints || [];
-        const key = keyFor(waypoints);
-        const cached = readCache(key);
-        if (cached) return cached;
-
-        const pts = thin(waypoints);
-        // OSRM wants lng,lat pairs
-        const coords = pts.map(p => `${p[1].toFixed(6)},${p[0].toFixed(6)}`).join(';');
-        const url = `${OSRM}${coords}?overview=full&geometries=geojson&continue_straight=true`;
-
+    // Serialize lookups and leave at least one second between request starts.
+    async function request(points) {
+        const delay = nextRequest - Date.now();
+        if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
+        nextRequest = Date.now() + 1100;
+        const coords = points.map(([lat, lng]) => `${lng.toFixed(6)},${lat.toFixed(6)}`).join(';');
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+        const timer = setTimeout(() => ctrl.abort(), 7000);
         try {
-            const res = await fetch(url, { signal: ctrl.signal });
-            if (!res.ok) throw new Error('OSRM ' + res.status);
+            const res = await fetch(`${service}${coords}?overview=full&geometries=geojson`, { signal: ctrl.signal });
+            if (!res.ok) throw new Error('Routing unavailable');
             const data = await res.json();
-            const line = data?.routes?.[0]?.geometry?.coordinates;
-            if (!Array.isArray(line) || line.length < 2) throw new Error('no geometry');
-            const geom = line.map(c => [c[1], c[0]]);  // → [lat,lng]
-            writeCache(key, geom);
-            return geom;
-        } catch {
-            // Cache the fallback too, so we don't re-hit a failing service each draw
-            writeCache(key, waypoints);
-            return waypoints;
+            const path = data.routes?.[0]?.geometry?.coordinates?.map(([lng, lat]) => [lat, lng]);
+            if (data.code !== 'Ok' || !valid(path) || data.waypoints?.length !== points.length ||
+                data.waypoints.some(w => !Number.isFinite(w.distance) || w.distance > 250)) {
+                throw new Error('No suitable road near a stop');
+            }
+            return path;
         } finally {
             clearTimeout(timer);
         }
     }
 
-    /**
-     * Draw a road-snapped polyline on a Leaflet map. Draws the raw path first
-     * for instant feedback, then upgrades to the snapped geometry when it
-     * resolves. Returns the Leaflet layer immediately.
-     */
-    function drawSnappedPolyline(map, waypoints, options) {
-        const line = L.polyline(waypoints, options).addTo(map);
-        snapToRoads(waypoints).then(geom => {
-            if (map.hasLayer(line)) line.setLatLngs(geom);
-        });
-        return line;
+    async function resolve(points) {
+        const path = [];
+        // Repeat the boundary point between batches so no stop or link is lost.
+        for (let start = 0; start < points.length - 1; start += batch - 1) {
+            const part = points.slice(start, start + batch);
+            const task = queue.then(() => request(part));
+            queue = task.catch(() => {});
+            const segment = await task;
+            for (const pt of segment) {
+                if (pt[0] !== path.at(-1)?.[0] || pt[1] !== path.at(-1)?.[1]) path.push(pt);
+            }
+        }
+        if (!valid(path)) throw new Error('Incomplete route');
+        return path;
     }
 
-    window.snapToRoads = snapToRoads;
-    window.drawSnappedPolyline = drawSnappedPolyline;
+    window.getRouteRoadGeom = async route => {
+        if (route.roadGeom) return route.roadGeom;
+        const points = route.path;
+        // A supplied detailed track is authoritative.
+        if (!valid(points) || points.length > route.stops.length * 2) return points;
+        const key = 'roadsnap:v2:' + JSON.stringify(points);
+        const saved = cached(key);
+        if (saved) return route.roadGeom = saved;
+        if (Date.now() < failed.get(key)) return points;
+        if (!pending.has(key)) {
+            pending.set(key, resolve(points).then(path => {
+                try { localStorage.setItem(key, JSON.stringify({ time: Date.now(), path })); }
+                catch { /* The route object still holds the result. */ }
+                return path;
+            }).catch(() => {
+                failed.set(key, Date.now() + 30000);
+                return null;
+            }).finally(() => pending.delete(key)));
+        }
+        const path = await pending.get(key);
+        if (path) route.roadGeom = path;
+        return path || points;
+    };
+    window.addEventListener('online', () => failed.clear());
 })();

@@ -156,15 +156,19 @@ async function initDriverMap() {
         return;
     }
 
-    // Create map centered on Aurangabad
-    driverMap = L.map('driver-map').setView([19.8762, 75.3433], 13);
-
-    // Add tile layer
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 18
-    }).addTo(driverMap);
-
+    const map = driverMap = CityMaps.create('driver-map').setView([19.8762, 75.3433], 12);
+    const number = currentUser?.routeNumber;
+    // Loading the route must never hold up live location sharing.
+    if (number) {
+        fetch('/api/v1/routes').then(res => res.json()).then(routes => {
+            if (driverMap !== map) return;
+            const route = routes.find(r => r.routeNumber === number && r.active);
+            if (!route) return;
+            CityMaps.plot(map, [{
+                ...route, number, stops: route.stops.map(s => ({ name: s.name, coords: [s.lat, s.lng] }))
+            }], { fit: !driverMarker });
+        }).catch(() => console.warn('Could not load the assigned route.'));
+    }
     console.log('Driver map initialized');
 }
 
@@ -654,6 +658,9 @@ function updateLastUpdate(date) {
 
 function disconnect() {
     currentUser = null;
+    driverMap?.remove();
+    driverMap = driverMarker = null;
+    otherDriverMarkers = Object.create(null);
     clearTimeout(reconnect);
     clearInterval(heartbeat);
     stopTracking();

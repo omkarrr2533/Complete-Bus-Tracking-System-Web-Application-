@@ -22,32 +22,9 @@ async function apiGet(path) {
     return res.json();
 }
 
-// ── Route road geometry ─────────────────────────────────────────────
-// Snapping through the sparse `path` waypoints makes OSRM take big detours
-// (a divided-road waypoint snaps to the wrong carriageway). Routing through
-// the STOPS instead yields a clean, sensible line that visibly passes through
-// every stop and clearly starts/ends at the terminals. The result is memoised
-// on the route so the ETA highlight can reuse the exact same road geometry.
-function routeStopCoords(route) {
-    return route.stops.map(s => s.coords);
-}
-
-function getRouteRoadGeom(route) {
-    if (route.roadGeomPromise) return route.roadGeomPromise;
-    const stops = routeStopCoords(route);
-    const p = (typeof window.snapToRoads === 'function')
-        ? window.snapToRoads(stops).catch(() => stops)
-        : Promise.resolve(stops);
-    route.roadGeomPromise = p.then(geom => { route.roadGeom = geom; return geom; });
-    return route.roadGeomPromise;
-}
-
-// Draw a route: instant straight line through its stops, upgraded to the
-// road-snapped geometry as soon as it resolves. Never breaks — worst case it
-// stays the stop-to-stop line.
+// Render the published path immediately and refine it when street geometry is available.
 function drawRoutePolyline(map, route, options) {
-    const stops = routeStopCoords(route);
-    const line = L.polyline(stops, options).addTo(map);
+    const line = L.polyline(route.roadGeom || route.path, options).addTo(map);
     getRouteRoadGeom(route).then(geom => { if (map.hasLayer(line)) line.setLatLngs(geom); });
     return line;
 }
@@ -103,36 +80,6 @@ function renderAlertsBanner(alerts) {
     });
 }
 
-const TILE_THEMES = {
-    light: {
-        url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-    },
-    dark: {
-        url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-    }
-};
-const themedMaps = [];
-
-function addThemedTiles(map) {
-    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-    const spec = TILE_THEMES[theme];
-    const layer = L.tileLayer(spec.url, { attribution: spec.attribution, maxZoom: 19 }).addTo(map);
-    themedMaps.push({ map, layer });
-}
-window.addThemedTiles = addThemedTiles; // planner.js reuses this
-
-function refreshMapTiles() {
-    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-    const spec = TILE_THEMES[theme];
-    themedMaps.forEach(entry => {
-        entry.map.removeLayer(entry.layer);
-        entry.layer = L.tileLayer(spec.url, { attribution: spec.attribution, maxZoom: 19 }).addTo(entry.map);
-    });
-}
-
-// ── Navigation ──
 function switchToPage(pageName) {
     document.querySelectorAll('.nav-link').forEach(link => {
         const active = link.dataset.page === pageName;
@@ -191,6 +138,7 @@ function loadBusRoutes() {
             routes.forEach(r => {
                 window.busRoutes[String(r.routeNumber)] = {
                     id: r.id,
+                    number: r.routeNumber,
                     name: r.name,
                     color: r.color,
                     path: r.path,
@@ -222,7 +170,7 @@ function renderRoutesTable(routes) {
     tbody.innerHTML = routes.map(r => `
         <tr data-route-id="${r.routeNumber}" class="fade-in-row">
             <td><span class="route-chip" style="--chip-color:${r.color}">${r.routeNumber}</span></td>
-            <td>${escapeHtml(r.name)}</td>
+            <td>${r.active ? `<button class="route-show" data-show-route="${r.routeNumber}">${escapeHtml(r.name)}</button>` : escapeHtml(r.name)}</td>
             <td>${r.stops.length}</td>
             <td>${r.frequencyMinutes} mins</td>
             <td>${formatTime12h(r.firstBus)}</td>
@@ -317,31 +265,19 @@ function initHomeMap() {
         return;
     }
 
-    homeMap = L.map('home-map').setView([19.8762, 75.3433], 12);
-    addThemedTiles(homeMap);
-
+    homeMap = CityMaps.create('home-map');
     loadBusRoutes().then(routes => {
-        const points = Object.values(routes).filter(r => r.active).flatMap(routeStopCoords);
-        if (points.length) homeMap.fitBounds(points, { padding: [32, 32], maxZoom: 16 });
-        Object.values(routes).forEach(route => {
-            if (!route.active) return;
-            drawRoutePolyline(homeMap, route, { color: route.color, weight: 3, opacity: 0.6 });
-            route.stops.forEach(s => {
-                L.marker(s.coords, {
-                    icon: L.divIcon({
-                        className: 'stop-marker',
-                        html: `<div style="background:${route.color};width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>`,
-                        iconSize: [14, 14],
-                        iconAnchor: [7, 7]
-                    })
-                }).addTo(homeMap).bindPopup(() =>
-                    `<strong>${escapeHtml(s.name)}</strong><br><small>${escapeHtml(route.name)}</small>` +
-                    (typeof nextDeparturesHtml === 'function' ? nextDeparturesHtml(route) : ''));
-            });
-        });
+        const filter = document.getElementById('network-route');
+        const active = Object.values(routes).filter(r => r.active);
+        for (const route of active) {
+            filter.add(new Option(`${route.number} - ${route.name} (${route.stops.length} stops)`, route.number));
+        }
+        filter.hidden = false;
+        const render = () => CityMaps.plot(homeMap, filter.value ? [routes[filter.value]] : active);
+        filter.addEventListener('change', render);
+        render();
     });
 }
-
 // ── Tracking map ──
 function initTrackingMap() {
     const el = document.getElementById('tracking-map');
@@ -359,18 +295,17 @@ function initTrackingMap() {
         if (!ws) connectWebSocket();
         return;
     }
-    trackingMap = L.map('tracking-map').setView([19.8762, 75.3433], 13);
-    addThemedTiles(trackingMap);
-
+    trackingMap = CityMaps.create('tracking-map');
+    loadBusRoutes().then(routes => {
+        if (!selectedBusRoute) CityMaps.plot(trackingMap, Object.values(routes));
+        generateBusList();
+    });
     getUserLocation();
-    loadBusRoutes().then(() => generateBusList());
     connectWebSocket();
 }
-
 // ── Geolocation ──
 function getUserLocation() {
     if (!navigator.geolocation) {
-        if (trackingMap && !selectedBusRoute) trackingMap.setView([19.8762, 75.3433], 13);
         return;
     }
     navigator.geolocation.getCurrentPosition(pos => {
@@ -386,12 +321,9 @@ function getUserLocation() {
                 })
             }).addTo(trackingMap)
               .bindPopup(`<strong>Your Location</strong><br><small>${latitude.toFixed(5)}, ${longitude.toFixed(5)}</small>`);
-            if (!selectedBusRoute) trackingMap.setView([latitude, longitude], 15);
             sendUserLocation(latitude, longitude);
         }
-    }, () => {
-        if (trackingMap && !selectedBusRoute) trackingMap.setView([19.8762, 75.3433], 13);
-    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+    }, null, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
 }
 
 function sendUserLocation(lat, lng) {
@@ -475,6 +407,7 @@ async function generateBusList() {
             if (routeId) selectBusRoute(routeId, bus.code);
         });
     });
+    performBusSearch();
 }
 
 function busFrequency(routeId) {
@@ -527,7 +460,7 @@ function showRoute(routeId) {
 
     const path = drawRoutePolyline(trackingMap, route, {
         color: route.color, weight: 5, opacity: 0.9,
-        lineJoin: 'round', lineCap: 'round'
+        lineJoin: 'round', lineCap: 'round', className: 'network-line'
     });
 
     routeLayers[routeId] = { path, stops: [] };
@@ -541,12 +474,14 @@ function showRoute(routeId) {
         }).addTo(trackingMap)
           .bindPopup(() =>
               `<strong>${terminal === 'start' ? '🚩 Start · ' : terminal === 'end' ? '🏁 Terminus · ' : 'Stop ' + (i + 1) + ': '}${escapeHtml(stop.name)}</strong><br><small>${escapeHtml(route.name)}</small>` +
-              (typeof nextDeparturesHtml === 'function' ? nextDeparturesHtml(route) : ''));
+              (typeof nextDeparturesHtml === 'function' ? nextDeparturesHtml(route) : ''), { autoPanPaddingBottomRight: [window.innerWidth > 640 ? 270 : 10, 40] });
         routeLayers[routeId].stops.push(m);
     });
 
-    const group = new L.featureGroup([path]);
-    trackingMap.fitBounds(group.getBounds().pad(0.15));
+    CityMaps.focus(trackingMap, route, path.getBounds());
+    const container = trackingMap.getContainer();
+    const box = container.getBoundingClientRect();
+    if (box.top < 65 || box.bottom > window.innerHeight) container.scrollIntoView({ block: 'center' });
 }
 
 // Plain interior stop bead
@@ -554,7 +489,7 @@ function stopDotIcon(color) {
     return L.divIcon({
         className: 'stop-marker',
         html: `<div style="background:${color};width:11px;height:11px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.25);"></div>`,
-        iconSize: [16, 16], iconAnchor: [8, 8]
+        iconSize: [11, 11], iconAnchor: [5.5, 5.5]
     });
 }
 
@@ -597,24 +532,39 @@ function showRouteLadder(routeId, busId) {
     chip.textContent = routeId;
     chip.style.setProperty('--chip-color', route.color);
     document.getElementById('ladder-route-name').textContent = route.name;
-    document.getElementById('ladder-status').textContent = 'Waiting for a live bus…';
+    document.getElementById('ladder-status').textContent = `${route.stops.length} stops - Tap to locate`;
 
     const body = document.getElementById('ladder-body');
     body.innerHTML = `
-        <div class="ladder-line" style="--route-color:${route.color}"></div>
         <div class="ladder-bus" id="ladder-bus" style="--route-color:${route.color}; display:none;">
             <i class="fas fa-bus-simple"></i>
         </div>` +
         route.stops.map((stop, i) => `
-        <div class="ladder-stop" data-stop-index="${i}">
+        <button class="ladder-stop" type="button" style="--route-color:${route.color}" data-stop-index="${i}">
             <span class="ladder-bead" style="--route-color:${route.color}"></span>
             <span class="ladder-stop-name">${escapeHtml(stop.name)}</span>
-        </div>`).join('');
+        </button>`).join('');
 
-    // Pre-compute each stop's along-path position for live interpolation
-    const stopCumKm = route.stops.map(stop =>
-        eta_cumKm(eta_routePos(stop.coords, route.path), route.path));
-    ladderState = { routeId, busId, stopCumKm };
+    body.scrollTop = 0;
+    body.onclick = event => {
+        const row = event.target.closest('.ladder-stop');
+        const marker = routeLayers[routeId]?.stops[row?.dataset.stopIndex];
+        if (!marker) return;
+        trackingMap.setView(marker.getLatLng(), 16, { animate: false });
+        marker.openPopup();
+        if (window.innerWidth <= 640) trackingMap.getContainer().scrollIntoView({ block: 'center' });
+    };
+
+    const positions = path => route.stops.map(stop => eta_cumKm(eta_routePos(stop.coords, path), path));
+    const path = route.roadGeom || route.path;
+    const state = { routeId, busId, path, stopCumKm: positions(path) };
+    ladderState = state;
+    getRouteRoadGeom(route).then(geometry => {
+        if (ladderState !== state || state.path === geometry) return;
+        state.path = geometry;
+        state.stopCumKm = positions(geometry);
+        if (state.last) updateLadderBusPosition(...state.last);
+    });
 
     ladder.style.display = 'flex';
 
@@ -638,7 +588,8 @@ function updateLadderBusPosition(busId, coords) {
     const body = document.getElementById('ladder-body');
     if (!route || !busEl || !body) return;
 
-    const busKm = eta_cumKm(eta_routePos(coords, route.path), route.path);
+    ladderState.last = [busId, coords];
+    const busKm = eta_cumKm(eta_routePos(coords, ladderState.path), ladderState.path);
     const cum = ladderState.stopCumKm;
 
     // Find the stop pair bracketing the bus, interpolate between their rows
@@ -821,7 +772,9 @@ function filterBusList(term) {
     document.querySelectorAll('#bus-list .bus-card').forEach(card => {
         const num   = card.querySelector('.bus-number')?.textContent.toLowerCase() ?? '';
         const route = card.querySelector('.bus-route')?.textContent.toLowerCase() ?? '';
-        card.style.display = (!term || num.includes(term) || route.includes(term)) ? '' : 'none';
+        const stops = window.busRoutes?.[card.dataset.routeId]?.stops || [];
+        const servesStop = stops.some(stop => stop.name.toLowerCase().includes(term.trim()));
+        card.style.display = (!term || num.includes(term) || route.includes(term) || servesStop) ? '' : 'none';
     });
 }
 
@@ -931,7 +884,6 @@ function renderNearestRoute(near) {
 // ── Init ──
 document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('close-eta')?.addEventListener('click', () => hideETAPanel());
-    document.addEventListener('themechange', refreshMapTiles);
     setupNavigation();
     setupNavigationAndButtons();
     setupSearch();
@@ -942,7 +894,16 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(loadAlerts, 60_000);
 
     const ladderClose = document.getElementById('ladder-close');
-    if (ladderClose) ladderClose.addEventListener('click', hideRouteLadder);
+    ladderClose?.addEventListener('click', () => {
+        clearRouteSelection();
+        if (trackingMap) CityMaps.plot(trackingMap, Object.values(window.busRoutes));
+    });
+    document.getElementById('routes-table-body')?.addEventListener('click', event => {
+        const button = event.target.closest('[data-show-route]');
+        if (!button) return;
+        switchToPage('tracking');
+        selectBusRoute(button.dataset.showRoute, null);
+    });
 
 });
 

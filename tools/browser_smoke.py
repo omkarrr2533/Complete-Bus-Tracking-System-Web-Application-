@@ -1,5 +1,6 @@
 import os
 import time
+from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -16,13 +17,23 @@ def exercise(origin, password):
             service_workers="block",
         )
         context.set_default_timeout(7000)
-        # Isolate the auth test from third-party fonts, animation libraries and tile providers.
-        context.route(
-            "**/*",
-            lambda route: (
-                route.continue_() if route.request.url.startswith(origin + "/") else route.abort()
-            ),
-        )
+        # Keep the same handler while maps resize and requests are in flight.
+        tile = Path(__file__).parents[1] / "static/vendor/leaflet/images/marker-shadow.png"
+        image = tile.read_bytes()
+        tiles_online = False
+        requested_tiles = []
+
+        def intercept(route):
+            url = route.request.url
+            if url.startswith(origin + "/"):
+                route.continue_()
+            elif tiles_online and url.startswith("https://tile.openstreetmap.org/"):
+                requested_tiles.append(route.request)
+                route.fulfill(body=image, content_type="image/png")
+            else:
+                route.abort()
+
+        context.route("**/*", intercept)
 
         def page(path):
             tab = context.new_page()
@@ -57,9 +68,41 @@ def exercise(origin, password):
         rider = page("/")
         expect(rider.locator("#alerts-banner")).to_contain_text("Temporary detour")
         expect(rider.locator(".departure")).to_have_count(4)
+        assert "Bajrang Chowk" in rider.evaluate("citybusChatbot.analyzeIntent('route 4 stops')")
+        assert "GPS is currently off" in rider.evaluate("citybusChatbot.analyzeIntent('bus 1')")
         expect(rider.locator("#network-preview polyline")).to_have_count(4)
         rider.click("#expand-map")
         expect(rider.locator("#network-dialog")).to_be_visible()
+        expect(rider.locator("#home-map .network-line")).to_have_count(4)
+        expect(rider.locator("#home-map .network-stop")).to_have_count(55)
+        retry = rider.locator("#home-map .map-retry")
+        expect(retry).to_be_visible()
+        rider.select_option("#network-route", "2")
+        expect(rider.locator("#home-map .network-line")).to_have_count(1)
+        expect(rider.locator("#home-map .network-stop")).to_have_count(23)
+        rider.select_option("#network-route", "")
+        expect(rider.locator("#home-map .network-stop")).to_have_count(55)
+        expect(retry).to_be_visible()
+
+        # Exercise recovery with an image fixture, without making real tile requests.
+        tiles_online = True
+        retry.click()
+        expect(rider.locator("#home-map img.leaflet-tile-loaded").first).to_be_visible()
+        expect(retry).to_be_hidden()
+        assert requested_tiles and all("?" not in req.url for req in requested_tiles)
+        assert requested_tiles[0].headers.get("referer") == origin + "/"
+        rider.set_viewport_size({"width": 390, "height": 844})
+        rider.wait_for_function("""() => {
+            const map = document.querySelector('#home-map').getBoundingClientRect();
+            const dots = [...document.querySelectorAll('#home-map .network-stop')];
+            return map.width < 390 && dots.length === 55 && dots.every(dot => {
+                const rect = dot.getBoundingClientRect();
+                return rect.width > 0 && rect.left >= map.left && rect.right <= map.right
+                    && rect.top >= map.top && rect.bottom <= map.bottom;
+            });
+        }""")
+        rider.set_viewport_size({"width": 1280, "height": 800})
+        tiles_online = False
         rider.click("#close-map")
         rider.fill("#origin", "CSMSS")
         rider.fill("#destination", "Ranjangaon Phata")
@@ -83,6 +126,11 @@ def exercise(origin, password):
         rider.click(".brand[data-page]")
         rider.click('.departure[data-departure="1"]')
         expect(rider.locator("#tracking")).to_be_visible()
+        expect(rider.locator("#ladder-body .ladder-stop")).to_have_count(11)
+        rider.locator(".ladder-stop").filter(has_text="More Chowk").click()
+        expect(rider.locator("#tracking-map .leaflet-popup")).to_contain_text("More Chowk")
+        rider.click("#ladder-close")
+        expect(rider.locator("#tracking-map .network-line")).to_have_count(4)
         rider.click('.fav-btn[data-route="1"] >> nth=0')
         rider.click(".brand[data-page]")
         expect(rider.locator("#fav-strip")).to_contain_text("Route test")
@@ -91,19 +139,40 @@ def exercise(origin, password):
         rider.set_viewport_size({"width": 1280, "height": 800})
         print("Home search, map fallback, mobile menu, timetable and saved routes passed")
         rider.click('.nav-link[data-page="planner"]')
+        expect(rider.locator("#planner-map .network-stop")).to_have_count(55)
+        rider.locator("#planner-map .network-stop").nth(4).click()
+        expect(rider.locator("#planner-from option:checked")).to_have_text("More Chowk")
+        rider.select_option("#planner-from", label="API Corner")
+        rider.select_option("#planner-to", label="Sutgirni Chowk")
+        rider.click("#planner-go")
+        expect(rider.locator("#journey-legs")).to_contain_text("Seven Hills Signal")
+        expect(rider.locator("#planner-map .journey-line")).to_have_count(2)
         rider.select_option("#planner-from", label="Ranjangaon Phata")
         rider.select_option("#planner-to", label="CSMSS")
         rider.click("#planner-go")
         expect(rider.locator("#journey-legs")).to_contain_text("CSMSS")
         rider.click('.nav-link[data-page="tracking"]')
         expect(rider.locator("#bus-list .bus-card:not(.skeleton-card)")).to_have_count(5)
-        print("Public rider alerts, journey and fleet passed")
+        expect(rider.locator("#planner-map .journey-line")).to_have_count(1)
+        rider.fill("#route-search", "SBOA")
+        expect(rider.locator("#bus-list .bus-card:visible").first).to_have_attribute(
+            "data-route-id", "2"
+        )
+        expect(rider.locator('#bus-list .bus-card[data-route-id="1"]:visible')).to_have_count(0)
+        rider.fill("#route-search", "")
+        rider.click('.nav-link[data-page="routes"]')
+        rider.click('[data-show-route="3"]')
+        expect(rider.locator("#ladder-body .ladder-stop")).to_have_count(18)
+        rider.click("#ladder-close")
+        print("Public rider alerts, journey, route selection, map recovery and fleet passed")
         driver = page("/driver")
         driver.fill("#username", "pilot1")
         driver.fill("#password", password)
         driver.click("#driver-login-form button")
         toggle = driver.locator("#visibility-toggle")
         expect(toggle).to_be_enabled()
+        expect(driver.locator("#driver-map .network-line")).to_have_count(1)
+        expect(driver.locator("#driver-map .network-stop")).to_have_count(11)
         expect(toggle).not_to_be_checked()
         driver.click(".toggle-slider")
         expect(driver.locator("#sharing-status")).to_have_text("Sharing live GPS")
@@ -146,6 +215,7 @@ def exercise(origin, password):
         expect(admin.locator("#admin-login-form")).to_be_visible()
         assert not context.cookies()
         print("Staff logout, admin password rotation and re-login passed")
+        context.close()
         browser.close()
         assert not errors, errors
 

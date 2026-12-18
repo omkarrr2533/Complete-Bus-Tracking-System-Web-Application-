@@ -120,11 +120,11 @@
         const lines = [], dots = [], labels = [], boxes = [];
         const terminals = new Map();
         for (const [, route] of routes) {
-            const path = route.stops.map(stop => project(stop.coords));
+            const path = route.path.map(project);
             lines.push(`<polyline points="${path.join(' ')}" stroke="${route.color}" />`);
             route.stops.forEach((stop, i) => {
-                const [x, y] = path[i];
-                const terminal = i === 0 || i === path.length - 1;
+                const [x, y] = project(stop.coords);
+                const terminal = i === 0 || i === route.stops.length - 1;
                 if (terminal) terminals.set(stop.name, [x,y]);
                 dots.push(`<circle cx="${x}" cy="${y}" r="${terminal ? 5 : 3.6}" stroke="${route.color}"><title>${escapeHtml(stop.name)}</title></circle>`);
             });
